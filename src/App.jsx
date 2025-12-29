@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
 import './App.css'
-import CustomerCRUD from './components/CustomerCRUD'
+import CustomerCRUD from './components/customercrud/CustomerCRUD'
+import CompanyCRUD from './components/companycrud/CompanyCRUD'
 
 function App() {
   const [count, setCount] = useState(0)
 
   return (
     <>
-     <CustomerCRUD/>
+<CustomerCRUD/>
+<CompanyCRUD/>
     </>
   )
 }
