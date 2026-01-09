@@ -1,4 +1,10 @@
+import InvoiceDetailTemplate from "./Templates/InvoiceDetailTemplate";
+import InvoiceDetailTemplateone from "./Templates/InvoiceDetailTemplateone";
+
 function RecurringInvoices() {
-  return <h1>Recurring Invoices</h1>;
+  return 
+<>
+  <InvoiceDetailTemplate/>
+  <InvoiceDetailTemplateone/></>
 }
 export default RecurringInvoices;

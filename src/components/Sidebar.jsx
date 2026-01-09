@@ -25,7 +25,7 @@ const SidebarItem = ({ icon: Icon, text, children, expanded }) => {
         onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#495057'}
         onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
       >
-        <Icon size={20} />
+        <Icon size={expanded ? 20 : 28} />
         {expanded && (
           <>
             <span className="flex-grow-1">{text}</span>
@@ -64,18 +64,26 @@ const Sidebar = ({ onExpandChange }) => {
       {/* Logo */}
       <div className="px-3 py-4 border-bottom border-secondary text-center">
         {expanded ? (
- <img
-                      src="https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png"
-                      className="invoice-logo-dark"
-                      alt="img"
-                    />        ) : (
- <img
-                      src="https://hrms.mightymediatech.com/backend/assets/images/mmt%20favicon-01-01.png"
-                      className="invoice-logo-dark"
-                      alt="img"
-                    />  
-                           )
-}
+          <img
+            src="https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png"
+            className="invoice-logo-dark"
+            alt="img"
+            style={{
+              maxWidth: '160px',
+              height: 'auto'
+            }}
+          />
+        ) : (
+          <img
+            src="https://hrms.mightymediatech.com/backend/assets/images/mmt%20favicon-01-01.png"
+            className="invoice-logo-dark"
+            alt="img"
+            style={{
+              maxWidth: '45px',
+              height: 'auto'
+            }}
+          />  
+        )}
       </div>
 
       {/* Menu */}
@@ -104,7 +112,7 @@ const Sidebar = ({ onExpandChange }) => {
             })}
           >
             <FolderOpen size={16} />
-            <span className="small">Invoice Details</span>
+            <span className="small">Invoice List</span>
           </NavLink>
 
           <NavLink
