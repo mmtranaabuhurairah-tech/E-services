@@ -84,7 +84,6 @@ function InvoiceTemplates() {
 
   return (
     <div className="min-vh-100 bg-light p-4">
-      {/* Header Actions */}
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div className="d-flex align-items-center gap-2">
           <button className="btn btn-link text-dark text-decoration-none d-flex align-items-center gap-2">
@@ -107,9 +106,7 @@ function InvoiceTemplates() {
         </div>
       </div>
 
-      {/* Invoice Container */}
       <div className="bg-white rounded shadow-sm p-5" style={{ maxWidth: '1200px', margin: '0 auto' }}>
-        {/* Header Section */}
         <div className="d-flex justify-content-between align-items-start mb-5">
           <div>
             <h1 className="h2 fw-bold mb-2">Invoice</h1>
@@ -128,7 +125,6 @@ function InvoiceTemplates() {
           </div>
         </div>
 
-        {/* Invoice Details & Billing Section */}
         <div className="row mb-5">
           <div className="col-md-4">
             <h6 className="fw-bold mb-3">Invoice Details</h6>
@@ -179,7 +175,6 @@ function InvoiceTemplates() {
           </div>
         </div>
 
-        {/* Items Table */}
         <div className="mb-5">
           <h6 className="fw-bold mb-3">Product / Service Items</h6>
           <div className="table-responsive">
@@ -214,10 +209,8 @@ function InvoiceTemplates() {
           </div>
         </div>
 
-        {/* Bottom Section */}
         <div className="row">
           <div className="col-md-6">
-            {/* QR Code & Bank Details */}
             <div className="border rounded p-3 mb-4">
               <div className="d-flex gap-4">
                 <div>
@@ -238,7 +231,6 @@ function InvoiceTemplates() {
               </div>
             </div>
 
-            {/* Terms and Notes */}
             <div className="mb-4">
               <h6 className="fw-bold mb-2">Terms and Conditions</h6>
               <p className="small text-muted mb-0">{invoiceData.terms}</p>
@@ -251,21 +243,10 @@ function InvoiceTemplates() {
           </div>
 
           <div className="col-md-6">
-            {/* Totals */}
             <div className="border rounded p-4 bg-light">
               <div className="d-flex justify-content-between mb-3">
                 <span className="fw-semibold">Amount</span>
                 <span className="fw-semibold">${invoiceData.totals.amount.toFixed(2)}</span>
-              </div>
-              
-              <div className="d-flex justify-content-between mb-3">
-                <span className="fw-semibold">CGST (9%)</span>
-                <span className="fw-semibold">${invoiceData.totals.cgst.toFixed(2)}</span>
-              </div>
-              
-              <div className="d-flex justify-content-between mb-3">
-                <span className="fw-semibold">SGST (9%)</span>
-                <span className="fw-semibold">${invoiceData.totals.sgst.toFixed(2)}</span>
               </div>
               
               <div className="d-flex justify-content-between mb-4 pb-3 border-bottom">

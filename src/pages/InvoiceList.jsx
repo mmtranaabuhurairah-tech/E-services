@@ -27,7 +27,9 @@ const InvoiceList = () => {
   const [activeTab, setActiveTab] = useState('all');
   const [showColumnDropdown, setShowColumnDropdown] = useState(false);
   const columnDropdownRef = useRef(null);
+  const columnButtonRef = useRef(null);
   const [openDropdownId, setOpenDropdownId] = useState(null);
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, right: 0 });
   const [visibleColumns, setVisibleColumns] = useState({
     id: true,
     customer: true,
@@ -39,20 +41,16 @@ const InvoiceList = () => {
     dueDate: true
   });
 
-  // Load invoices from localStorage
   const [invoices, setInvoices] = useState([]);
 
   useEffect(() => {
     loadInvoices();
     
-    // Listen for storage changes (in case another tab updates it)
     const handleStorageChange = () => {
       loadInvoices();
     };
     
     window.addEventListener('storage', handleStorageChange);
-    
-    // Also refresh when window gains focus
     window.addEventListener('focus', loadInvoices);
     
     return () => {
@@ -76,13 +74,46 @@ const InvoiceList = () => {
     }
   };
 
+  const cloneInvoice = (invoiceId) => {
+    const invoiceToClone = invoices.find(inv => inv.id === invoiceId);
+    if (invoiceToClone) {
+      const maxId = invoices.reduce((max, inv) => {
+        const idStr = inv.id.replace(/[^\d]/g, '');
+        const num = parseInt(idStr) || 0;
+        return num > max ? num : max;
+      }, 0);
+      
+      const newIdNumber = maxId + 1;
+      const newId = `INV${String(newIdNumber).padStart(5, '0')}`;
+      
+      const newInvoice = {
+        ...invoiceToClone,
+        id: newId,
+        createdOn: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
+        status: 'draft',
+        paid: 0
+      };
+      
+      const updatedInvoices = [...invoices, newInvoice];
+      setInvoices(updatedInvoices);
+      localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
+      setOpenDropdownId(null);
+    }
+  };
+
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (columnDropdownRef.current && !columnDropdownRef.current.contains(event.target)) {
+      if (columnDropdownRef.current && !columnDropdownRef.current.contains(event.target) &&
+          columnButtonRef.current && !columnButtonRef.current.contains(event.target)) {
         setShowColumnDropdown(false);
       }
-      // Close action dropdown when clicking outside
-      setOpenDropdownId(null);
+      
+      const isDropdownButton = event.target.closest('button');
+      const isDropdownMenu = event.target.closest('.dropdown-menu');
+      
+      if (!isDropdownButton && !isDropdownMenu) {
+        setOpenDropdownId(null);
+      }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -98,7 +129,17 @@ const InvoiceList = () => {
     }));
   };
 
-  // Calculate stats from actual invoices
+  const handleColumnButtonClick = () => {
+    if (columnButtonRef.current) {
+      const rect = columnButtonRef.current.getBoundingClientRect();
+      setDropdownPosition({
+        top: rect.bottom + window.scrollY + 5,
+        right: window.innerWidth - rect.right
+      });
+    }
+    setShowColumnDropdown(!showColumnDropdown);
+  };
+
   const calculateStats = () => {
     const totalAmount = invoices.reduce((sum, inv) => sum + inv.amount, 0);
     const paidAmount = invoices.filter(inv => inv.status === 'paid').reduce((sum, inv) => sum + inv.amount, 0);
@@ -172,9 +213,14 @@ const InvoiceList = () => {
                   <li><a className="dropdown-item" href="#">Download as Excel</a></li>
                 </ul>
               </div>
-              <button className="btn btn-primary" onClick={() => window.location.reload()}>
-                <PlusCircle size={16} className="me-2" />New Invoice
-              </button>
+             <button
+  className="btn btn-primary"
+  onClick={() => (window.location.href = "/invoices/create")}
+>
+  <PlusCircle size={16} className="me-2" />
+  New Invoice
+</button>
+
             </div>
           </div>
 
@@ -249,56 +295,16 @@ const InvoiceList = () => {
                         <li><a className="dropdown-item" href="#">Oldest</a></li>
                       </ul>
                     </div>
-                    <div className="dropdown" ref={columnDropdownRef}>
-                      <button 
-                        className="btn btn-outline-secondary d-flex align-items-center" 
-                        type="button"
-                        onClick={() => setShowColumnDropdown(!showColumnDropdown)}
-                      >
-                        <Grid3x3 size={16} className="me-2" />
-                        Column
-                        <ChevronDown size={16} className="ms-1" />
-                      </button>
-                      {showColumnDropdown && (
-                        <ul className="dropdown-menu dropdown-menu-end show p-2" style={{minWidth: '220px'}}>
-                          {Object.keys(visibleColumns).map((col) => {
-                            const columnLabels = {
-                              id: 'ID',
-                              customer: 'Customer',
-                              createdOn: 'Created On',
-                              amount: 'Amount',
-                              paid: 'Paid',
-                              status: 'Status',
-                              paymentMode: 'Payment Mode',
-                              dueDate: 'Due Date'
-                            };
-                            
-                            return (
-                              <li key={col} className="px-2 py-1">
-                                <div 
-                                  className="form-check d-flex align-items-center" 
-                                  style={{cursor: 'pointer'}}
-                                  onClick={() => toggleColumn(col)}
-                                >
-                                  <GripVertical size={16} className="text-muted me-2" />
-                                  <input 
-                                    className="form-check-input me-2" 
-                                    type="checkbox" 
-                                    checked={visibleColumns[col]}
-                                    onChange={() => {}}
-                                    id={`col-${col}`}
-                                    style={{cursor: 'pointer'}}
-                                  />
-                                  <label className="form-check-label" htmlFor={`col-${col}`} style={{cursor: 'pointer', userSelect: 'none'}}>
-                                    {columnLabels[col]}
-                                  </label>
-                                </div>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                    </div>
+                    <button 
+                      ref={columnButtonRef}
+                      className="btn btn-outline-secondary d-flex align-items-center" 
+                      type="button"
+                      onClick={handleColumnButtonClick}
+                    >
+                      <Grid3x3 size={16} className="me-2" />
+                      Column
+                      <ChevronDown size={16} className="ms-1" />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -366,7 +372,7 @@ const InvoiceList = () => {
                           {visibleColumns.paymentMode && <td className="text-muted">{invoice.paymentMode}</td>}
                           {visibleColumns.dueDate && <td className="text-muted">{invoice.dueDate}</td>}
                           <td>
-                            <div className="dropdown position-relative">
+                            <div className="position-relative">
                               <button 
                                 className="btn btn-sm btn-light" 
                                 type="button"
@@ -378,7 +384,7 @@ const InvoiceList = () => {
                                 <MoreVertical size={16} />
                               </button>
                               {openDropdownId === invoice.id && (
-                                <ul className="dropdown-menu dropdown-menu-end show" style={{position: 'absolute', right: 0, top: '100%'}}>
+                                <ul className="dropdown-menu dropdown-menu-end show" style={{position: 'absolute', right: 0, top: '100%', zIndex: 1050}}>
                                   <li>
                                     <a className="dropdown-item d-flex align-items-center" href="#" onClick={(e) => e.preventDefault()}>
                                       <Pencil size={14} className="me-2" />Edit
@@ -412,9 +418,12 @@ const InvoiceList = () => {
                                     </a>
                                   </li>
                                   <li>
-                                    <a className="dropdown-item d-flex align-items-center" href="#" onClick={(e) => e.preventDefault()}>
+                                    <button 
+                                      className="dropdown-item d-flex align-items-center" 
+                                      onClick={() => cloneInvoice(invoice.id)}
+                                    >
                                       <Copy size={14} className="me-2" />Clone as Invoice
-                                    </a>
+                                    </button>
                                   </li>
                                 </ul>
                               )}
@@ -435,6 +444,59 @@ const InvoiceList = () => {
           </div>
         </div>
       </div>
+
+      {showColumnDropdown && (
+        <ul 
+          ref={columnDropdownRef}
+          className="dropdown-menu show p-2" 
+          style={{
+            // position: 'fixed',
+            top: `${dropdownPosition.top}px`,
+            right: `${dropdownPosition.right}px`,
+            minWidth: '220px',
+            maxHeight: '300px',
+            overflowY: 'auto',
+            zIndex: 9999,
+            boxShadow: '0 0.5rem 1rem rgba(0,0,0,0.15)'
+          }}
+        >
+          {Object.keys(visibleColumns).map((col) => {
+            const columnLabels = {
+              id: 'ID',
+              customer: 'Customer',
+              createdOn: 'Created On',
+              amount: 'Amount',
+              paid: 'Paid',
+              status: 'Status',
+              paymentMode: 'Payment Mode',
+              dueDate: 'Due Date'
+            };
+            
+            return (
+              <li key={col} className="px-2 py-1">
+                <div 
+                  className="form-check d-flex align-items-center" 
+                  style={{cursor: 'pointer'}}
+                  onClick={() => toggleColumn(col)}
+                >
+                  <GripVertical size={16} className="text-muted me-2" />
+                  <input 
+                    className="form-check-input me-2" 
+                    type="checkbox" 
+                    checked={visibleColumns[col]}
+                    onChange={() => {}}
+                    id={`col-${col}`}
+                    style={{cursor: 'pointer'}}
+                  />
+                  <label className="form-check-label" htmlFor={`col-${col}`} style={{cursor: 'pointer', userSelect: 'none'}}>
+                    {columnLabels[col]}
+                  </label>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     </>
