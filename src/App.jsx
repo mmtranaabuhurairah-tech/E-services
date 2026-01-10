@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css'
-import CustomerCRUD from './components/CustomerCRUD'
+import Layout from './components/Layout'
+import InvoiceDetailTemplate from './pages/Templates/InvoiceDetailTemplate';
+import InvoiceDetailTemplateone from './pages/Templates/InvoiceDetailTemplateone';
 
 function App() {
   const [count, setCount] = useState(0)
 
   return (
     <>
-     <CustomerCRUD/>
+     <Layout/>
+   
     </>
   )
 }
