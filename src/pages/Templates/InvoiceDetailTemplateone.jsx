@@ -25,6 +25,13 @@ function InvoiceDetailTemplateone() {
       email: 'info@example.com',
       gst: '243E45767889'
     },
+      billingTo: {
+      company: 'itc',
+      address: '299 Star Trek Drive, Florida, 3240 USA',
+      phone: '+1 54684 75845',
+      email: 'info@example.com',
+      gst: '243E45767889'
+    },
     
     items: [
       { id: 1, name: 'T-Shirt', quantity: 2, unit: 'Pcs', rate: 200.00, discount: 10, tax: 18, amount: 396.00 },

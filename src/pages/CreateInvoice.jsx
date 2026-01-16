@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { ArrowLeft } from 'lucide-react';
 
 const InvoiceManagement = () => {
+  // Check if we're in edit mode
+  const urlParams = new URLSearchParams(window.location.search);
+  const editInvoiceId = urlParams.get('id');
+  const isEditMode = !!editInvoiceId;
+
   // Form state
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [referenceNumber, setReferenceNumber] = useState('1254569');
@@ -10,6 +16,7 @@ const InvoiceManagement = () => {
   const [status, setStatus] = useState('draft');
   const [billedBy, setBilledBy] = useState('');
   const [customerName, setCustomerName] = useState('');
+  const [customerEmail, setCustomerEmail] = useState(''); // ← نیا فیلڈ: customer email
   const [currency, setCurrency] = useState('USD');
   const [signatureName, setSignatureName] = useState('Adrian');
   const [notes, setNotes] = useState('');
@@ -78,12 +85,77 @@ const InvoiceManagement = () => {
   ];
   const SIGNATURES = ["Adrian", "Emily Clark", "John Carter", "Michael Johnson", "Olivia Harris"];
 
-  // Generate invoice number
   useEffect(() => {
-    const storedInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
-    const nextNumber = storedInvoices.length + 1;
-    setInvoiceNumber(`INV${String(nextNumber).padStart(5, '0')}`);
-  }, []);
+    if (isEditMode) {
+      const storedInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
+      const invoiceToEdit = storedInvoices.find(inv => inv.id === editInvoiceId);
+
+      if (invoiceToEdit) {
+        const convertDateToInput = (dateStr) => {
+          if (!dateStr) return '';
+          try {
+            const parts = dateStr.split(' ');
+            if (parts.length === 3) {
+              const day = parts[0].padStart(2, '0');
+              const monthMap = {
+                'Jan': '01', 'Feb': '02', 'Mar': '03', 'Apr': '04',
+                'May': '05', 'Jun': '06', 'Jul': '07', 'Aug': '08',
+                'Sep': '09', 'Oct': '10', 'Nov': '11', 'Dec': '12'
+              };
+              const month = monthMap[parts[1]];
+              const year = parts[2];
+              return `${year}-${month}-${day}`;
+            }
+          } catch (e) {
+            console.error('Date conversion error:', e);
+          }
+          return '';
+        };
+
+        setInvoiceNumber(invoiceToEdit.id);
+        setReferenceNumber(invoiceToEdit.referenceNumber || '');
+        setInvoiceDate(convertDateToInput(invoiceToEdit.createdOn) || '2025-03-25');
+        
+        if (invoiceToEdit.dueDate) {
+          setDueDate(convertDateToInput(invoiceToEdit.dueDate));
+          setShowDueDate(true);
+        }
+        
+        setStatus(invoiceToEdit.status || 'draft');
+        setBilledBy(invoiceToEdit.billedBy || '');
+        setCustomerName(invoiceToEdit.customer?.name || '');
+        setCustomerEmail(invoiceToEdit.customer?.email || ''); // ← ای میل لوڈ ہو رہی ہے
+        setCurrency(invoiceToEdit.currency || 'USD');
+        setSignatureName(invoiceToEdit.signatureName || 'Adrian');
+        setNotes(invoiceToEdit.notes || '');
+        setTerms(invoiceToEdit.terms || '');
+        setBankAccount(invoiceToEdit.bankAccount || '');
+        
+        // Load items
+        if (invoiceToEdit.items && invoiceToEdit.items.length > 0) {
+          setItems(invoiceToEdit.items.map(item => ({
+            ...item,
+            id: item.id || Date.now() + Math.random()
+          })));
+        }
+        
+        // Load additional charges
+        if (invoiceToEdit.additionalCharges && invoiceToEdit.additionalCharges.length > 0) {
+          setAdditionalCharges(invoiceToEdit.additionalCharges);
+        }
+        
+        setGlobalDiscount(invoiceToEdit.globalDiscount || 0);
+        setRecurring(invoiceToEdit.recurring || false);
+        setRecurringFrequency(invoiceToEdit.recurringFrequency || 'monthly');
+        setRecurringInterval(invoiceToEdit.recurringInterval || '1');
+      }
+    } else {
+      // Generate new invoice number for create mode
+      const storedInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
+      const nextNumber = storedInvoices.length + 1;
+      setInvoiceNumber(`INV${String(nextNumber).padStart(5, '0')}`);
+    }
+  }, [isEditMode, editInvoiceId]);
 
   // Memoized totals calculation
   const totals = useMemo(() => {
@@ -134,11 +206,12 @@ const InvoiceManagement = () => {
     return result.trim() + ' Dollars';
   }, []);
 
-  // Validation
+  // Validation (customerEmail بھی چیک کرو)
   const validateForm = useCallback(() => {
     const newErrors = {};
     
     if (!customerName.trim()) newErrors.customerName = 'Customer name is required';
+    if (!customerEmail.trim()) newErrors.customerEmail = 'Customer email is required'; // ← نیا validation
     if (!billedBy.trim()) newErrors.billedBy = 'Billed by is required';
     if (!status) newErrors.status = 'Status is required';
     if (items.length === 1 && items[0].product === 'Enter Product Name' && items[0].quantity === 0) {
@@ -147,19 +220,19 @@ const InvoiceManagement = () => {
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [customerName, billedBy, status, items]);
+  }, [customerName, customerEmail, billedBy, status, items]);
 
-  // Handle submit
+  // Handle submit (customer.email بھی سیو کرو)
   const handleSubmit = useCallback(async () => {
     if (!validateForm()) return;
     
     setIsSubmitting(true);
     try {
-      // Create invoice object
-      const newInvoice = {
+      const invoiceData = {
         id: invoiceNumber,
         customer: {
           name: customerName,
+          email: customerEmail,  // ← ای میل سیو ہو رہی ہے
           avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(customerName)}`
         },
         createdOn: new Date(invoiceDate).toLocaleDateString('en-GB', {
@@ -188,15 +261,26 @@ const InvoiceManagement = () => {
         createdAt: new Date().toISOString()
       };
 
-      // Save to localStorage
       const storedInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
-      storedInvoices.unshift(newInvoice);
-      localStorage.setItem('invoices', JSON.stringify(storedInvoices));
-
-      alert(`Invoice ${invoiceNumber} saved successfully!`);
       
-      // Reset form (optional - or redirect to list)
-      // window.location.reload();
+      if (isEditMode) {
+        // Update existing invoice
+        const updatedInvoices = storedInvoices.map(inv => 
+          inv.id === editInvoiceId ? invoiceData : inv
+        );
+        localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
+        alert(`Invoice ${invoiceNumber} updated successfully!`);
+      } else {
+        // Create new invoice
+        storedInvoices.unshift(invoiceData);
+        localStorage.setItem('invoices', JSON.stringify(storedInvoices));
+        alert(`Invoice ${invoiceNumber} created successfully!`);
+      }
+      
+      // Redirect back to list
+      setTimeout(() => {
+        window.location.href = '/invoices/list';
+      }, 500);
       
     } catch (error) {
       console.error('Error saving invoice:', error);
@@ -204,9 +288,10 @@ const InvoiceManagement = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [invoiceNumber, customerName, billedBy, status, invoiceDate, dueDate, showDueDate, 
+  }, [invoiceNumber, customerName, customerEmail, billedBy, status, invoiceDate, dueDate, showDueDate, 
       referenceNumber, currency, items, additionalCharges, globalDiscount, notes, terms, 
-      bankAccount, signatureName, recurring, recurringFrequency, recurringInterval, totals.finalTotal, validateForm]);
+      bankAccount, signatureName, recurring, recurringFrequency, recurringInterval, 
+      totals.finalTotal, validateForm, isEditMode, editInvoiceId]);
 
   // Items management
   const addNewRow = useCallback(() => {
@@ -232,7 +317,6 @@ const InvoiceManagement = () => {
       if (item.id === id) {
         const updated = { ...item, [field]: value };
         
-        // Calculate amount
         const quantity = parseFloat(field === 'quantity' ? value : updated.quantity) || 0;
         const rate = parseFloat(field === 'rate' ? value : updated.rate) || 0;
         const discount = parseFloat(field === 'discount' ? value : updated.discount) || 0;
@@ -294,7 +378,17 @@ const InvoiceManagement = () => {
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
       `}</style>
       
-      <h1 className="display-6 fw-bold mb-4">Create New Invoice</h1>
+      <div className="d-flex align-items-center gap-3 mb-4">
+        <button 
+          className="btn btn-outline-secondary btn-sm"
+          onClick={() => window.location.href = '/invoices'}
+        >
+          <ArrowLeft size={16} />
+        </button>
+        <h1 className="display-6 fw-bold mb-0">
+          {isEditMode ? `Edit Invoice - ${invoiceNumber}` : 'Create New Invoice'}
+        </h1>
+      </div>
       
       <div className="fade-in">
         {/* Header Section */}
@@ -536,6 +630,21 @@ const InvoiceManagement = () => {
                     </select>
                     <ErrorMessage field="customerName" />
                   </div>
+
+                  {/* Customer Email فیلڈ */}
+                  <div className="mb-3">
+                    <label className="form-label fw-semibold">
+                      Customer Email <span className="text-danger">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      className={`form-control ${errors.customerEmail ? 'form-error' : ''}`}
+                      value={customerEmail}
+                      onChange={(e) => setCustomerEmail(e.target.value)}
+                      placeholder="customer@example.com"
+                    />
+                    <ErrorMessage field="customerEmail" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -648,7 +757,7 @@ const InvoiceManagement = () => {
                       <input
                         type="text"
                         className="form-control form-control-sm bg-light"
-                        value={`$${item.amount.toFixed(2)}`}
+                        value={`${item.amount.toFixed(2)}`}
                         readOnly
                       />
                     </td>
@@ -764,14 +873,12 @@ const InvoiceManagement = () => {
           <div className="col-lg-5">
             <div className="card shadow-sm border-0">
               <div className="card-body p-4">
-                {/* Amount Breakdown */}
                 <div className="mb-4">
                   <div className="d-flex justify-content-between align-items-center mb-3">
                     <span className="fw-semibold">Subtotal</span>
                     <span className="fw-semibold">${totals.subtotal.toFixed(2)}</span>
                   </div>
                   
-                  {/* Additional Charges */}
                   {additionalCharges.map((charge) => (
                     <div key={charge.id} className="d-flex align-items-center justify-content-between mb-2">
                       <input
@@ -810,7 +917,6 @@ const InvoiceManagement = () => {
                     </div>
                   )}
 
-                  {/* Global Discount */}
                   <div className="d-flex align-items-center justify-content-between mb-3">
                     <span className="fw-semibold">Global Discount %</span>
                     <div className="d-flex align-items-center" style={{ width: '120px' }}>
@@ -827,7 +933,6 @@ const InvoiceManagement = () => {
                     </div>
                   </div>
 
-                  {/* Round Off */}
                   <div className="d-flex align-items-center justify-content-between border-bottom pb-3 mb-3">
                     <div className="form-check form-switch">
                       <input
@@ -843,24 +948,21 @@ const InvoiceManagement = () => {
                       </label>
                     </div>
                     <span className="text-muted small">
-                      {roundOff ? `+$${totals.roundOffAmount.toFixed(2)}` : '0.00'}
+                      {roundOff ? `+${totals.roundOffAmount.toFixed(2)}` : '0.00'}
                     </span>
                   </div>
 
-                  {/* Final Total */}
                   <div className="d-flex align-items-center justify-content-between border-bottom pb-3 mb-3">
                     <h5 className="fw-bold mb-0">Total ({currency})</h5>
                     <h5 className="fw-bold mb-0 text-primary">${totals.finalTotal.toFixed(2)}</h5>
                   </div>
 
-                  {/* Total in Words */}
                   <div className="mb-4">
                     <small className="text-muted">Total in Words:</small>
                     <p className="fw-semibold mb-2">{numberToWords(Math.floor(totals.finalTotal))}</p>
                   </div>
                 </div>
 
-                {/* Signature */}
                 <div className="mb-4">
                   <label className="form-label fw-semibold mb-2">Authorized Signature</label>
                   <select 
@@ -905,7 +1007,7 @@ const InvoiceManagement = () => {
         <div className="d-flex align-items-center justify-content-between pt-3">
           <button 
             className="btn btn-outline-secondary" 
-            onClick={() => window.history.back()}
+            onClick={() => window.location.href = '/invoices'}
             disabled={isSubmitting}
           >
             Cancel
@@ -913,15 +1015,15 @@ const InvoiceManagement = () => {
           <button 
             className="btn btn-primary" 
             onClick={handleSubmit}
-            disabled={isSubmitting || Object.keys(errors).length > 0}
+            disabled={isSubmitting}
           >
             {isSubmitting ? (
               <>
                 <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                Saving...
+                {isEditMode ? 'Updating...' : 'Saving...'}
               </>
             ) : (
-              'Save Invoice'
+              isEditMode ? 'Update Invoice' : 'Save Invoice'
             )}
           </button>
         </div>

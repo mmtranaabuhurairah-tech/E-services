@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Download, 
-  PlusCircle, 
-  Search, 
-  Filter, 
-  SortDesc, 
-  Grid3x3, 
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import emailjs from '@emailjs/browser';
+import {
+  Download,
+  PlusCircle,
+  Search,
+  Filter,
+  SortDesc,
+  Grid3x3,
   GripVertical,
   MoreVertical,
   Pencil,
@@ -45,14 +48,14 @@ const InvoiceList = () => {
 
   useEffect(() => {
     loadInvoices();
-    
+
     const handleStorageChange = () => {
       loadInvoices();
     };
-    
+
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('focus', loadInvoices);
-    
+
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('focus', loadInvoices);
@@ -82,35 +85,36 @@ const InvoiceList = () => {
         const num = parseInt(idStr) || 0;
         return num > max ? num : max;
       }, 0);
-      
+
       const newIdNumber = maxId + 1;
       const newId = `INV${String(newIdNumber).padStart(5, '0')}`;
-      
+
       const newInvoice = {
         ...invoiceToClone,
         id: newId,
-        createdOn: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
+        createdOn: new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' }),
         status: 'draft',
         paid: 0
       };
-      
+
       const updatedInvoices = [...invoices, newInvoice];
       setInvoices(updatedInvoices);
       localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
       setOpenDropdownId(null);
+      alert('Invoice cloned successfully!');
     }
   };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (columnDropdownRef.current && !columnDropdownRef.current.contains(event.target) &&
-          columnButtonRef.current && !columnButtonRef.current.contains(event.target)) {
+        columnButtonRef.current && !columnButtonRef.current.contains(event.target)) {
         setShowColumnDropdown(false);
       }
-      
+
       const isDropdownButton = event.target.closest('button');
       const isDropdownMenu = event.target.closest('.dropdown-menu');
-      
+
       if (!isDropdownButton && !isDropdownMenu) {
         setOpenDropdownId(null);
       }
@@ -121,7 +125,7 @@ const InvoiceList = () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
-  
+
   const toggleColumn = (column) => {
     setVisibleColumns(prev => ({
       ...prev,
@@ -139,6 +143,107 @@ const InvoiceList = () => {
     }
     setShowColumnDropdown(!showColumnDropdown);
   };
+
+
+
+const sendInvoiceByEmail = (invoice) => {
+  let customerEmail = invoice.customer?.email || '';
+
+  if (!customerEmail.trim()) {
+    customerEmail = prompt("Please enter customer's email address (required):", "mmt.ranaabuhurairah@gmail.com");
+
+    if (!customerEmail || customerEmail.trim() === '' || !customerEmail.includes('@')) {
+      alert("Please enter a valid email address!");
+      return;
+    }
+  }
+
+  console.log("Sending to:", customerEmail);
+
+  let itemsList = 'No items';
+  if (invoice.items && invoice.items.length > 0) {
+    itemsList = invoice.items.map(item => 
+      `${item.quantity} x ${item.product} (${item.unit || 'Pcs'}) - $${item.amount?.toFixed(2) || '0.00'}`
+    ).join('\n');
+  }
+
+  const templateParams = {
+    to_email: customerEmail,
+    customer_name: invoice.customer?.name || 'Customer',
+    invoice_number: invoice.id || 'N/A',
+    invoice_date: invoice.createdOn || 'N/A',
+    status: invoice.status?.toUpperCase() || 'DRAFT',
+    due_date: invoice.dueDate || 'N/A',
+    total_amount: `$${invoice.amount?.toLocaleString() || '0.00'}`,
+    bank_details: invoice.bankAccount || 'Contact for payment details',
+    items_list: itemsList
+  };
+
+  console.log("Params:", templateParams);
+
+  emailjs.send(
+    'service_gag1ctb',
+    'template_yrqpb8e',
+    templateParams,
+    '0gbdurGip-DiD6r3t'
+  )
+  .then((response) => {
+    console.log('SUCCESS!', response);
+    alert(`Invoice sent successfully to ${customerEmail}!`);
+  })
+  .catch((error) => {
+    console.error('EmailJS Error:', error);
+    alert('Failed to send email — check console (F12)');
+  });
+};
+
+
+  const downloadInvoicePDF = (invoice) => {
+    const doc = new jsPDF();
+
+    // Title
+    doc.setFontSize(18);
+    doc.text('INVOICE', 14, 20);
+
+    // Invoice Info
+    doc.setFontSize(11);
+    doc.text(`Invoice ID: ${invoice?.id ?? '-'}`, 14, 30);
+    doc.text(`Customer: ${invoice?.customer?.name ?? '-'}`, 14, 38);
+    doc.text(`Created On: ${invoice?.createdOn ?? '-'}`, 14, 46);
+    doc.text(`Status: ${invoice?.status ?? '-'}`, 14, 54);
+    doc.text(`Payment Mode: ${invoice?.paymentMode ?? '-'}`, 14, 62);
+
+    // Amount Summary
+    doc.text(`Total Amount: $${invoice?.amount ?? 0}`, 14, 74);
+    doc.text(`Paid Amount: $${invoice?.paid ?? 0}`, 14, 82);
+
+    // Items Table
+    if (Array.isArray(invoice?.items) && invoice.items.length > 0) {
+      autoTable(doc, {
+        startY: 95,
+        head: [['Product', 'Qty', 'Rate', 'Tax %', 'Amount']],
+        body: invoice.items.map(item => [
+          item?.product ?? '-',
+          item?.quantity ?? 0,
+          `$${item?.rate ?? 0}`,
+          `${item?.tax ?? 0}%`,
+          `$${(item?.amount ?? 0).toFixed(2)}`
+        ]),
+      });
+    }
+
+    // Footer
+    doc.text(
+      'Thank you for your business!',
+      14,
+      doc.internal.pageSize.height - 20
+    );
+
+    // Download
+    doc.save(`${invoice?.id ?? 'invoice'}.pdf`);
+  };
+
+
 
   const calculateStats = () => {
     const totalAmount = invoices.reduce((sum, inv) => sum + inv.amount, 0);
@@ -188,14 +293,14 @@ const InvoiceList = () => {
     return <span className={config.class}>{config.label}</span>;
   };
 
-  const filteredInvoices = activeTab === 'all' 
-    ? invoices 
+  const filteredInvoices = activeTab === 'all'
+    ? invoices
     : invoices.filter(inv => inv.status === activeTab);
 
   return (
     <>
-      <link 
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" 
+      <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
         rel="stylesheet"
       />
 
@@ -213,14 +318,13 @@ const InvoiceList = () => {
                   <li><a className="dropdown-item" href="#">Download as Excel</a></li>
                 </ul>
               </div>
-             <button
-  className="btn btn-primary"
-  onClick={() => (window.location.href = "/invoices/create")}
->
-  <PlusCircle size={16} className="me-2" />
-  New Invoice
-</button>
-
+              <button
+                className="btn btn-primary"
+                onClick={() => window.location.href = "/invoices/templates"}
+              >
+                <PlusCircle size={16} className="me-2" />
+                New Invoice
+              </button>
             </div>
           </div>
 
@@ -295,9 +399,9 @@ const InvoiceList = () => {
                         <li><a className="dropdown-item" href="#">Oldest</a></li>
                       </ul>
                     </div>
-                    <button 
+                    <button
                       ref={columnButtonRef}
-                      className="btn btn-outline-secondary d-flex align-items-center" 
+                      className="btn btn-outline-secondary d-flex align-items-center"
                       type="button"
                       onClick={handleColumnButtonClick}
                     >
@@ -351,8 +455,8 @@ const InvoiceList = () => {
                           {visibleColumns.customer && (
                             <td>
                               <div className="d-flex align-items-center gap-2">
-                                <img 
-                                  src={invoice.customer.avatar} 
+                                <img
+                                  src={invoice.customer.avatar}
                                   alt={invoice.customer.name}
                                   className="rounded-circle"
                                   width="32"
@@ -370,11 +474,11 @@ const InvoiceList = () => {
                           {visibleColumns.paid && <td className="text-muted">${invoice.paid.toLocaleString()}</td>}
                           {visibleColumns.status && <td>{getStatusBadge(invoice.status)}</td>}
                           {visibleColumns.paymentMode && <td className="text-muted">{invoice.paymentMode}</td>}
-                          {visibleColumns.dueDate && <td className="text-muted">{invoice.dueDate}</td>}
+                          {visibleColumns.dueDate && <td className="text-muted">{invoice.dueDate || '-'}</td>}
                           <td>
                             <div className="position-relative">
-                              <button 
-                                className="btn btn-sm btn-light" 
+                              <button
+                                className="btn btn-sm btn-light"
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -384,15 +488,21 @@ const InvoiceList = () => {
                                 <MoreVertical size={16} />
                               </button>
                               {openDropdownId === invoice.id && (
-                                <ul className="dropdown-menu dropdown-menu-end show" style={{position: 'absolute', right: 0, top: '100%', zIndex: 1050}}>
+                                <ul className="dropdown-menu dropdown-menu-end show" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 1050 }}>
                                   <li>
-                                    <a className="dropdown-item d-flex align-items-center" href="#" onClick={(e) => e.preventDefault()}>
+                                    <button
+                                      className="dropdown-item d-flex align-items-center"
+                                      onClick={() => {
+                                        window.location.href = `/invoices/create?id=${invoice.id}`;
+
+                                      }}
+                                    >
                                       <Pencil size={14} className="me-2" />Edit
-                                    </a>
+                                    </button>
                                   </li>
                                   <li>
-                                    <button 
-                                      className="dropdown-item d-flex align-items-center" 
+                                    <button
+                                      className="dropdown-item d-flex align-items-center"
                                       onClick={() => {
                                         deleteInvoice(invoice.id);
                                         setOpenDropdownId(null);
@@ -403,23 +513,39 @@ const InvoiceList = () => {
                                   </li>
                                   <li><hr className="dropdown-divider" /></li>
                                   <li>
-                                    <a className="dropdown-item d-flex align-items-center" href="#" onClick={(e) => e.preventDefault()}>
-                                      <Send size={14} className="me-2" />Resend
+                                    <a
+                                      href={`/invoices/view?id=${invoice.id}`}
+                                      className="dropdown-item d-flex align-items-center"
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        window.location.href = `/invoices/view?id=${invoice.id}`;
+                                        setOpenDropdownId(null);
+                                      }}
+                                    >
+                                      <Send size={14} className="me-2" /> View
+                                    </a>
+                                  </li>
+
+                                  <li>
+                                    <a className="dropdown-item d-flex align-items-center"
+                                      onClick={() => downloadInvoicePDF(invoice)}>
+                                      <FileDown size={14} className="me-2" />
+                                      Download PDF
                                     </a>
                                   </li>
                                   <li>
-                                    <a className="dropdown-item d-flex align-items-center" href="#" onClick={(e) => e.preventDefault()}>
-                                      <FileDown size={14} className="me-2" />Download PDF
+                                    <a
+                                      className="dropdown-item d-flex align-items-center"
+                                      onClick={() => sendInvoiceByEmail(invoice)}
+                                    >
+                                      <Send size={14} className="me-2" />
+                                      Send on Email
+
                                     </a>
                                   </li>
                                   <li>
-                                    <a className="dropdown-item d-flex align-items-center" href="#" onClick={(e) => e.preventDefault()}>
-                                      <RotateCw size={14} className="me-2" />Convert to Sales Return
-                                    </a>
-                                  </li>
-                                  <li>
-                                    <button 
-                                      className="dropdown-item d-flex align-items-center" 
+                                    <button
+                                      className="dropdown-item d-flex align-items-center"
                                       onClick={() => cloneInvoice(invoice.id)}
                                     >
                                       <Copy size={14} className="me-2" />Clone as Invoice
@@ -440,15 +566,15 @@ const InvoiceList = () => {
 
           <div className="d-flex justify-content-between align-items-center mt-4 text-muted small">
             <p className="mb-0">© 2025 MMT, All Rights Reserved</p>
-            <p className="mb-0">Version: 1.3.8</p>
+            <p className="mb-0">Version: 1.4.0</p>
           </div>
         </div>
       </div>
 
       {showColumnDropdown && (
-        <ul 
+        <ul
           ref={columnDropdownRef}
-          className="dropdown-menu show p-2" 
+          className="dropdown-menu show p-2"
           style={{
             // position: 'fixed',
             top: `${dropdownPosition.top}px`,
@@ -471,24 +597,24 @@ const InvoiceList = () => {
               paymentMode: 'Payment Mode',
               dueDate: 'Due Date'
             };
-            
+
             return (
               <li key={col} className="px-2 py-1">
-                <div 
-                  className="form-check d-flex align-items-center" 
-                  style={{cursor: 'pointer'}}
+                <div
+                  className="form-check d-flex align-items-center"
+                  style={{ cursor: 'pointer' }}
                   onClick={() => toggleColumn(col)}
                 >
                   <GripVertical size={16} className="text-muted me-2" />
-                  <input 
-                    className="form-check-input me-2" 
-                    type="checkbox" 
+                  <input
+                    className="form-check-input me-2"
+                    type="checkbox"
                     checked={visibleColumns[col]}
-                    onChange={() => {}}
+                    onChange={() => { }}
                     id={`col-${col}`}
-                    style={{cursor: 'pointer'}}
+                    style={{ cursor: 'pointer' }}
                   />
-                  <label className="form-check-label" htmlFor={`col-${col}`} style={{cursor: 'pointer', userSelect: 'none'}}>
+                  <label className="form-check-label" htmlFor={`col-${col}`} style={{ cursor: 'pointer', userSelect: 'none' }}>
                     {columnLabels[col]}
                   </label>
                 </div>

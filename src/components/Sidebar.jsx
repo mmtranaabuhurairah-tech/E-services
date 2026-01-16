@@ -141,7 +141,7 @@ const Sidebar = ({ onExpandChange }) => {
             <span className="small">Recurring Invoices</span>
           </NavLink>
           <NavLink
-            to="/invoices/InvoiceDetailTemplate"
+            to="/invoices/InvoiceView"
             className="d-flex align-items-center gap-2 px-3 py-2 rounded text-decoration-none text-secondary mb-1"
             style={({ isActive }) => ({
               backgroundColor: isActive ? '#0d6efd' : 'transparent',
@@ -150,7 +150,7 @@ const Sidebar = ({ onExpandChange }) => {
             })}
           >
             <RefreshCw size={16} />
-            <span className="small">InvoiceDetailTemplate</span>
+            <span className="small">Invoiceview</span>
           </NavLink>
         </SidebarItem>
       </nav>

@@ -7,6 +7,7 @@ import InvoiceList from '../pages/InvoiceList';
 import InvoiceTemplates from '../pages/InvoiceTemplates';
 import RecurringInvoices from '../pages/RecurringInvoices';
 import InvoiceDetailTemplate from '../pages/Templates/InvoiceDetailTemplate'
+import InvoiceView from '../pages/Invoiceview';
 
 function Layout() {
   const [expanded, setExpanded] = useState(false);
@@ -28,8 +29,7 @@ function Layout() {
           <Route path="/invoices/list" element={<InvoiceList />} />
           <Route path="/invoices/templates" element={<InvoiceTemplates />} />
           <Route path="/invoices/templates" element={<InvoiceDetailTemplate/>} />
-
-          <Route path="/invoices/recurring" element={<RecurringInvoices />} />
+<Route path="/invoices/view" element={<InvoiceView />} />
         </Routes>
       </div>
     </div>
