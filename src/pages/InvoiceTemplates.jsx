@@ -1,13 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Eye, Star, Upload, X, Check } from 'lucide-react';
 
-// Yahan apne saare invoice template components import karein
-// import GeneralInvoice1 from './GeneralInvoice1';
-// import GeneralInvoice2 from './GeneralInvoice2';
-// import BusBooking from './BusBooking';
-// ... aur baki sab
-
-// Demo ke liye temporary component
 const TemplateComponents = {
   1: () => <div className="p-4"><h4>General Invoice 1 Component</h4><p>Yahan GeneralInvoice1 component render hoga</p></div>,
   2: () => <div className="p-4"><h4>General Invoice 2 Component</h4><p>Yahan GeneralInvoice2 component render hoga</p></div>,
