@@ -1,20 +1,24 @@
 import React, { useState } from 'react';
 
-export default function CompanyList({ companies, onAddNew, onEdit, onView, onDelete }) {
+export default function CompanyList({ companies = [], onAddNew, onEdit, onView, onDelete }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
+  // Safe guard: companies hamesha array rahega
+  const safeCompanies = Array.isArray(companies) ? companies : [];
+
   // Filter companies
-  const filteredCompanies = companies.filter(company => {
-    const matchesSearch = company.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         company.registrationNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         company.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (company.city && company.city.toLowerCase().includes(searchTerm.toLowerCase()));
-    
+  const filteredCompanies = safeCompanies.filter(company => {
+    const matchesSearch =
+      (company.companyName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (company.registrationNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (company.email || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (company.city || '').toLowerCase().includes(searchTerm.toLowerCase());
+
     const matchesStatus = filterStatus === 'All' || company.companyStatus === filterStatus;
-    
+
     return matchesSearch && matchesStatus;
   });
 
@@ -28,7 +32,9 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
   }, [searchTerm, filterStatus]);
 
   const goToPage = (pageNumber) => {
-    setCurrentPage(pageNumber);
+    if (pageNumber >= 1 && pageNumber <= totalPages) {
+      setCurrentPage(pageNumber);
+    }
   };
 
   const getPageNumbers = () => {
@@ -202,14 +208,14 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
   };
 
   const generateAllCompaniesPDF = () => {
-    if (companies.length === 0) {
+    if (safeCompanies.length === 0) {
       alert('Abhi tak koi company register nahi hui!');
       return;
     }
 
     const printWindow = window.open('', '_blank');
     
-    const companiesHTML = companies.map((company, index) => `
+    const companiesHTML = safeCompanies.map((company, index) => `
       <tr>
         <td style="text-align: center; border: 1px solid #ddd; padding: 10px;">${index + 1}</td>
         <td style="border: 1px solid #ddd; padding: 10px; font-weight: bold;">${company.companyName}</td>
@@ -254,7 +260,7 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
       <body>
         <div class="header">
           <h1><i class="bi bi-building"></i> All Companies Report</h1>
-          <p>Total Companies: <strong>${companies.length}</strong> | Generated on: <strong>${new Date().toLocaleDateString('en-GB')} ${new Date().toLocaleTimeString('en-GB')}</strong></p>
+          <p>Total Companies: <strong>${safeCompanies.length}</strong> | Generated on: <strong>${new Date().toLocaleDateString('en-GB')} ${new Date().toLocaleTimeString('en-GB')}</strong></p>
         </div>
 
         <table>
@@ -275,7 +281,7 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
         </table>
 
         <div class="footer">
-          <p><i class="bi bi-info-circle"></i> This report contains ${companies.length} registered companies</p>
+          <p><i class="bi bi-info-circle"></i> This report contains ${safeCompanies.length} registered companies</p>
         </div>
 
         <div class="no-print" style="margin-top: 40px; text-align: center; padding: 20px; border-top: 2px dashed #ccc;">
@@ -324,10 +330,10 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
               <i className="bi bi-building-fill me-2" style={{color: '#438A7A'}}></i>
               Company List
             </h1>
-            <p className="text-muted mb-0">Total: {companies.length} companies</p>
+            <p className="text-muted mb-0">Total: {safeCompanies.length} companies</p>
           </div>
           <div className="d-flex gap-2">
-            {companies.length > 0 && (
+            {safeCompanies.length > 0 && (
               <button onClick={generateAllCompaniesPDF} className="btn btn-success">
                 <i className="bi bi-file-pdf-fill me-2"></i>
                 Download PDF
@@ -346,7 +352,7 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
             <div className="card shadow-sm border-0 h-100">
               <div className="card-body">
                 <p className="text-uppercase text-muted small fw-semibold mb-2">Total</p>
-                <h2 className="display-5 fw-bold mb-0">{companies.length}</h2>
+                <h2 className="display-5 fw-bold mb-0">{safeCompanies.length}</h2>
               </div>
             </div>
           </div>
@@ -354,7 +360,7 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
             <div className="card shadow-sm border-0 h-100">
               <div className="card-body">
                 <p className="text-uppercase text-muted small fw-semibold mb-2">Active</p>
-                <h2 className="display-5 fw-bold mb-0 text-success">{companies.filter(c => c.companyStatus === 'Active').length}</h2>
+                <h2 className="display-5 fw-bold mb-0 text-success">{safeCompanies.filter(c => c.companyStatus === 'Active').length}</h2>
               </div>
             </div>
           </div>
@@ -362,7 +368,7 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
             <div className="card shadow-sm border-0 h-100">
               <div className="card-body">
                 <p className="text-uppercase text-muted small fw-semibold mb-2">Inactive</p>
-                <h2 className="display-5 fw-bold mb-0 text-danger">{companies.filter(c => c.companyStatus === 'Inactive').length}</h2>
+                <h2 className="display-5 fw-bold mb-0 text-danger">{safeCompanies.filter(c => c.companyStatus === 'Inactive').length}</h2>
               </div>
             </div>
           </div>
@@ -370,7 +376,7 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
             <div className="card shadow-sm border-0 h-100">
               <div className="card-body">
                 <p className="text-uppercase text-muted small fw-semibold mb-2">Pending</p>
-                <h2 className="display-5 fw-bold mb-0 text-warning">{companies.filter(c => c.companyStatus === 'Pending').length}</h2>
+                <h2 className="display-5 fw-bold mb-0 text-warning">{safeCompanies.filter(c => c.companyStatus === 'Pending').length}</h2>
               </div>
             </div>
           </div>
@@ -462,7 +468,7 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
                   </tr>
                 ) : (
                   currentCompanies.map((company, index) => (
-                    <tr key={company.id}>
+                    <tr key={company.id || index}>
                       <td>
                         <span className="fw-semibold">{indexOfFirstItem + index + 1}</span>
                       </td>
@@ -480,16 +486,16 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
                         )}
                       </td>
                       <td>
-                        <div className="fw-semibold">{company.companyName}</div>
+                        <div className="fw-semibold">{company.companyName || 'N/A'}</div>
                         {company.tradeName && (
                           <div className="text-muted small">{company.tradeName}</div>
                         )}
-                        <div className="text-muted small">Reg: {company.registrationNumber}</div>
+                        <div className="text-muted small">Reg: {company.registrationNumber || '-'}</div>
                       </td>
                       <td>
                         <div className="small">
-                          <div>{company.email}</div>
-                          <div className="text-muted">{company.phone}</div>
+                          <div>{company.email || '-'}</div>
+                          <div className="text-muted">{company.phone || '-'}</div>
                         </div>
                       </td>
                       <td>
@@ -504,10 +510,11 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
                         <span className={`badge ${
                           company.companyStatus === 'Active' ? 'bg-success' : 
                           company.companyStatus === 'Inactive' ? 'bg-danger' : 
+                          company.companyStatus === 'Pending' ? 'bg-warning' : 
                           company.companyStatus === 'Suspended' ? 'bg-secondary' :
-                          'bg-warning'
+                          'bg-secondary'
                         }`}>
-                          {company.companyStatus}
+                          {company.companyStatus || 'Unknown'}
                         </span>
                       </td>
                       <td>
@@ -521,7 +528,7 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
                             <i className="bi bi-file-pdf-fill"></i>
                           </button>
                           <button
-                            onClick={() => onView(company)}
+                            onClick={() => onView?.(company)}
                             title="View"
                             className="btn btn-sm btn-outline-info rounded-circle"
                             style={{width: '36px', height: '36px'}}
@@ -529,7 +536,7 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
                             <i className="bi bi-eye-fill"></i>
                           </button>
                           <button
-                            onClick={() => onEdit(company)}
+                            onClick={() => onEdit?.(company)}
                             title="Edit"
                             className="btn btn-sm btn-outline-primary rounded-circle"
                             style={{width: '36px', height: '36px'}}
@@ -537,7 +544,7 @@ export default function CompanyList({ companies, onAddNew, onEdit, onView, onDel
                             <i className="bi bi-pencil-fill"></i>
                           </button>
                           <button
-                            onClick={() => onDelete(company.id)}
+                            onClick={() => onDelete?.(company.id)}
                             title="Delete"
                             className="btn btn-sm btn-outline-danger rounded-circle"
                             style={{width: '36px', height: '36px'}}

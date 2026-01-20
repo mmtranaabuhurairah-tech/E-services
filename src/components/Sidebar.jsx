@@ -7,34 +7,66 @@ import {
   FolderOpen,
   RefreshCw,
   File,
+  Building2,
+  Users,
+  ChevronDown,
 } from "lucide-react";
 
 const SidebarItem = ({ icon: Icon, text, children, expanded }) => {
   const [isOpen, setIsOpen] = useState(true);
-  const hasChildren = Array.isArray(children) ? children.length > 0 : !!children;
+  const hasChildren = !!children && (Array.isArray(children) ? children.length > 0 : true);
 
   return (
-    <div className="mb-2">
+    <div style={{ marginBottom: '0.5rem' }}>
       <div
         onClick={() => hasChildren && setIsOpen(!isOpen)}
-        className="d-flex align-items-center gap-3 px-3 py-2 text-light rounded cursor-pointer"
+        className={`sidebar-parent ${expanded ? '' : 'collapsed'}`}
         style={{
-          cursor: 'pointer',
-          transition: 'all 0.2s',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.75rem',
+          padding: '0.75rem 1rem',
+          borderRadius: '0.75rem',
+          cursor: hasChildren ? 'pointer' : 'default',
+          color: 'rgba(255, 255, 255, 0.7)',
+          transition: 'all 0.2s ease',
+          justifyContent: expanded ? 'flex-start' : 'center',
         }}
-        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#495057'}
-        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
       >
-        <Icon size={expanded ? 20 : 28} />
+        <Icon size={expanded ? 20 : 24} strokeWidth={2} />
         {expanded && (
           <>
-            <span className="flex-grow-1">{text}</span>
+            <span style={{ flex: 1, fontWeight: 600, fontSize: '0.95rem' }}>
+              {text}
+            </span>
+            {hasChildren && (
+              <ChevronDown
+                size={16}
+                style={{
+                  transform: isOpen ? 'rotate(0deg)' : 'rotate(-90deg)',
+                  transition: 'transform 0.2s ease',
+                }}
+              />
+            )}
           </>
         )}
       </div>
 
       {hasChildren && isOpen && expanded && (
-        <div className="ms-4 mt-2">{children}</div>
+        <div
+          style={{
+            marginLeft: '2.2rem',
+            marginTop: '0.25rem',
+            paddingLeft: '0.75rem',
+            borderLeft: '2px solid rgba(255,255,255,0.1)',
+          }}
+        >
+          {React.Children.map(children, (child, idx) => (
+            <div key={idx} style={{ marginBottom: '0.25rem' }}>
+              {child}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -45,117 +77,777 @@ const Sidebar = ({ onExpandChange }) => {
 
   const handleExpand = (value) => {
     setExpanded(value);
-    if (onExpandChange) {
-      onExpandChange(value);
-    }
+    if (onExpandChange) onExpandChange(value);
   };
 
   return (
-    <div
-      onMouseEnter={() => handleExpand(true)}
-      onMouseLeave={() => handleExpand(false)}
-      className="vh-100 bg-dark text-white position-fixed start-0 top-0 d-flex flex-column"
-      style={{
-        width: expanded ? '250px' : '80px',
-        transition: 'width 0.3s ease',
-        zIndex: 1000,
-      }}
-    >
-      {/* Logo */}
-      <div className="px-3 py-4 border-bottom border-secondary text-center">
-        {expanded ? (
-          <img
-            src="https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png"
-            className="invoice-logo-dark"
-            alt="img"
+    <>
+      <style>{`
+        .sidebar-parent:hover {
+          background: rgba(255, 255, 255, 0.08);
+          color: #fff !important;
+          transform: translateX(2px);
+        }
+        
+        .sidebar-parent.collapsed:hover {
+          background: rgba(59, 130, 246, 0.15);
+        }
+        
+        .nav-link-item {
+          transition: all 0.2s ease;
+        }
+        
+        .nav-link-item:hover {
+          background: rgba(255, 255, 255, 0.06);
+          color: rgba(255, 255, 255, 0.9) !important;
+          transform: translateX(3px);
+        }
+        
+        .logo-glow {
+          filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.3));
+        }
+        
+        ::-webkit-scrollbar {
+          width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+          background: rgba(255, 255, 255, 0.2);
+          border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+          background: rgba(255, 255, 255, 0.3);
+        }
+      `}</style>
+
+      <div
+        onMouseEnter={() => handleExpand(true)}
+        onMouseLeave={() => handleExpand(false)}
+        style={{
+          height: '100vh',
+          width: expanded ? '270px' : '80px',
+          transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          background: 'linear-gradient(180deg, #1a1d23 0%, #141619 100%)',
+          borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+          boxShadow: '4px 0 24px rgba(0, 0, 0, 0.3)',
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          zIndex: 1000,
+          display: 'flex',
+          flexDirection: 'column',
+          color: '#fff',
+        }}
+      >
+        {/* Logo Section */}
+        <div
+          style={{
+            padding: '1.5rem 1rem',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            minHeight: '85px',
+          }}
+        >
+          {expanded ? (
+            <img
+              src="https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png"
+              alt="Company Logo"
+              style={{ maxWidth: '180px', height: 'auto' }}
+              className="logo-glow"
+            />
+          ) : (
+            <img
+              src="https://hrms.mightymediatech.com/backend/assets/images/mmt%20favicon-01-01.png"
+              alt="Logo"
+              style={{ width: '44px', height: 'auto', borderRadius: '50%' }}
+              className="logo-glow"
+            />
+          )}
+        </div>
+
+        {/* Navigation */}
+        <nav style={{ flex: 1, padding: '1rem 0.75rem', overflowY: 'auto' }}>
+          {/* Companies */}
+          <SidebarItem icon={Building2} text="Companies" expanded={expanded}>
+            <NavLink
+              to="/company/create"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '3px',
+                        background: 'rgba(255, 255, 255, 0.5)',
+                      }}
+                    />
+                  )}
+                  <PlusCircle size={17} strokeWidth={2} />
+                  <span>Add Company</span>
+                </>
+              )}
+            </NavLink>
+
+            <NavLink
+              to="/company/list"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '3px',
+                        background: 'rgba(255, 255, 255, 0.5)',
+                      }}
+                    />
+                  )}
+                  <FolderOpen size={17} strokeWidth={2} />
+                  <span>Company List</span>
+                </>
+              )}
+            </NavLink>
+          </SidebarItem>
+
+          {/* Customers */}
+          <SidebarItem icon={Users} text="Customers" expanded={expanded}>
+            <NavLink
+              to="/customer/create"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '3px',
+                        background: 'rgba(255, 255, 255, 0.5)',
+                      }}
+                    />
+                  )}
+                  <PlusCircle size={17} strokeWidth={2} />
+                  <span>Add Customer</span>
+                </>
+              )}
+            </NavLink>
+
+            <NavLink
+              to="/customer/list"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '3px',
+                        background: 'rgba(255, 255, 255, 0.5)',
+                      }}
+                    />
+                  )}
+                  <FolderOpen size={17} strokeWidth={2} />
+                  <span>Customer List</span>
+                </>
+              )}
+            </NavLink>
+          </SidebarItem>
+
+          {/* Invoices */}
+          <SidebarItem icon={FileText} text="Invoices" expanded={expanded}>
+            <NavLink
+              to="/invoices/create"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '3px',
+                        background: 'rgba(255, 255, 255, 0.5)',
+                      }}
+                    />
+                  )}
+                  <PlusCircle size={17} strokeWidth={2} />
+                  <span>Create Invoice</span>
+                </>
+              )}
+            </NavLink>
+
+            <NavLink
+              to="/invoices/list"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '3px',
+                        background: 'rgba(255, 255, 255, 0.5)',
+                      }}
+                    />
+                  )}
+                  <FolderOpen size={17} strokeWidth={2} />
+                  <span>Invoice List</span>
+                </>
+              )}
+            </NavLink>
+
+            <NavLink
+              to="/invoices/templates"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '3px',
+                        background: 'rgba(255, 255, 255, 0.5)',
+                      }}
+                    />
+                  )}
+                  <File size={17} strokeWidth={2} />
+                  <span>Templates</span>
+                </>
+              )}
+            </NavLink>
+
+            <NavLink
+              to="/invoices/recurring"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '3px',
+                        background: 'rgba(255, 255, 255, 0.5)',
+                      }}
+                    />
+                  )}
+                  <RefreshCw size={17} strokeWidth={2} />
+                  <span>Recurring</span>
+                </>
+              )}
+            </NavLink>
+
+            <NavLink
+              to="/invoices/InvoiceView"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '3px',
+                        background: 'rgba(255, 255, 255, 0.5)',
+                      }}
+                    />
+                  )}
+                  <FileText size={17} strokeWidth={2} />
+                  <span>View Invoice</span>
+                </>
+              )}
+            </NavLink>
+          </SidebarItem>
+        </nav>
+
+        {/* Footer */}
+        {expanded && (
+          <div
             style={{
-              maxWidth: '160px',
-              height: 'auto'
+              padding: '0.75rem',
+              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+              fontSize: '0.75rem',
+              color: 'rgba(255, 255, 255, 0.4)',
+              textAlign: 'center',
             }}
-          />
-        ) : (
-          <img
-            src="https://hrms.mightymediatech.com/backend/assets/images/mmt%20favicon-01-01.png"
-            className="invoice-logo-dark"
-            alt="img"
-            style={{
-              maxWidth: '45px',
-              height: 'auto'
-            }}
-          />  
+          >
+            v1.2.0 • Powered by MMT
+          </div>
         )}
       </div>
-
-      {/* Menu */}
-      <nav className="flex-grow-1 px-3 py-3 overflow-auto">
-        <SidebarItem icon={FileText} text="Invoices" expanded={expanded}>
-          <NavLink
-            to="/invoices/create"
-            className="d-flex align-items-center gap-2 px-3 py-2 rounded text-decoration-none text-secondary mb-1"
-            style={({ isActive }) => ({
-              backgroundColor: isActive ? '#0d6efd' : 'transparent',
-              color: isActive ? 'white' : '#6c757d',
-              transition: 'all 0.2s',
-            })}
-          >
-            <PlusCircle size={16} />
-            <span className="small">Create Invoice</span>
-          </NavLink>
-
-          <NavLink
-            to="/invoices/list"
-            className="d-flex align-items-center gap-2 px-3 py-2 rounded text-decoration-none text-secondary mb-1"
-            style={({ isActive }) => ({
-              backgroundColor: isActive ? '#0d6efd' : 'transparent',
-              color: isActive ? 'white' : '#6c757d',
-              transition: 'all 0.2s',
-            })}
-          >
-            <FolderOpen size={16} />
-            <span className="small">Invoice List</span>
-          </NavLink>
-
-          <NavLink
-            to="/invoices/templates"
-            className="d-flex align-items-center gap-2 px-3 py-2 rounded text-decoration-none text-secondary mb-1"
-            style={({ isActive }) => ({
-              backgroundColor: isActive ? '#0d6efd' : 'transparent',
-              color: isActive ? 'white' : '#6c757d',
-              transition: 'all 0.2s',
-            })}
-          >
-            <File size={16} />
-            <span className="small">Invoice Templates</span>
-          </NavLink>
-
-          <NavLink
-            to="/invoices/recurring"
-            className="d-flex align-items-center gap-2 px-3 py-2 rounded text-decoration-none text-secondary mb-1"
-            style={({ isActive }) => ({
-              backgroundColor: isActive ? '#0d6efd' : 'transparent',
-              color: isActive ? 'white' : '#6c757d',
-              transition: 'all 0.2s',
-            })}
-          >
-            <RefreshCw size={16} />
-            <span className="small">Recurring Invoices</span>
-          </NavLink>
-          <NavLink
-            to="/invoices/InvoiceView"
-            className="d-flex align-items-center gap-2 px-3 py-2 rounded text-decoration-none text-secondary mb-1"
-            style={({ isActive }) => ({
-              backgroundColor: isActive ? '#0d6efd' : 'transparent',
-              color: isActive ? 'white' : '#6c757d',
-              transition: 'all 0.2s',
-            })}
-          >
-            <RefreshCw size={16} />
-            <span className="small">Invoiceview</span>
-          </NavLink>
-        </SidebarItem>
-      </nav>
-    </div>
+    </>
   );
 };
 
 export default Sidebar;
+// import { useState } from "react";
+// import {
+//   FileText,
+//   PlusCircle,
+//   FolderOpen,
+//   RefreshCw,
+//   File,
+//   Building2,
+//   Users,
+//   ChevronDown,
+// } from "lucide-react";
+
+// const SidebarItem = ({ icon: Icon, text, children, expanded }) => {
+//   const [isOpen, setIsOpen] = useState(true);
+//   const hasChildren = !!children && (Array.isArray(children) ? children.length > 0 : true);
+
+//   return (
+//     <div style={{ marginBottom: '0.5rem' }}>
+//       <div
+//         onClick={() => hasChildren && setIsOpen(!isOpen)}
+//         className={`sidebar-parent ${expanded ? '' : 'collapsed'}`}
+//         style={{
+//           display: 'flex',
+//           alignItems: 'center',
+//           gap: '0.75rem',
+//           padding: '0.75rem 1rem',
+//           borderRadius: '0.75rem',
+//           cursor: hasChildren ? 'pointer' : 'default',
+//           color: 'rgba(255, 255, 255, 0.7)',
+//           transition: 'all 0.2s ease',
+//           justifyContent: expanded ? 'flex-start' : 'center',
+//         }}
+//       >
+//         <Icon 
+//           size={expanded ? 20 : 24} 
+//           strokeWidth={2}
+//         />
+//         {expanded && (
+//           <>
+//             <span style={{ 
+//               flex: 1, 
+//               fontWeight: 600, 
+//               fontSize: '0.95rem',
+//             }}>
+//               {text}
+//             </span>
+//             {hasChildren && (
+//               <ChevronDown
+//                 size={16}
+//                 style={{
+//                   transform: isOpen ? 'rotate(0deg)' : 'rotate(-90deg)',
+//                   transition: 'transform 0.2s ease',
+//                 }}
+//               />
+//             )}
+//           </>
+//         )}
+//       </div>
+
+//       {hasChildren && isOpen && expanded && (
+//         <div style={{ 
+//           marginLeft: '0.75rem', 
+//           marginTop: '0.25rem',
+//           paddingLeft: '0.75rem',
+//           borderLeft: '2px solid rgba(255,255,255,0.1)',
+//         }}>
+//           {children && Array.isArray(children) && children.map((child, idx) => (
+//             <div key={idx} style={{ marginBottom: '0.25rem' }}>
+//               {child}
+//             </div>
+//           ))}
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
+
+// const NavItem = ({ icon: Icon, text, active, onClick }) => {
+//   return (
+//     <div
+//       onClick={onClick}
+//       className={`nav-link-item ${active ? 'active' : ''}`}
+//       style={{
+//         display: 'flex',
+//         alignItems: 'center',
+//         gap: '0.6rem',
+//         padding: '0.65rem 0.85rem',
+//         borderRadius: '0.5rem',
+//         fontSize: '0.875rem',
+//         fontWeight: 500,
+//         cursor: 'pointer',
+//         color: active ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+//         background: active 
+//           ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)' 
+//           : 'transparent',
+//         boxShadow: active ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+//         transition: 'all 0.2s ease',
+//         position: 'relative',
+//         overflow: 'hidden',
+//       }}
+//     >
+//       {active && (
+//         <div style={{
+//           position: 'absolute',
+//           left: 0,
+//           top: 0,
+//           bottom: 0,
+//           width: '3px',
+//           background: 'rgba(255, 255, 255, 0.5)',
+//         }} />
+//       )}
+//       <Icon size={17} strokeWidth={2} />
+//       <span>{text}</span>
+//     </div>
+//   );
+// };
+
+// export default function Sidebar() {
+//   const [expanded, setExpanded] = useState(false);
+//   const [activeLink, setActiveLink] = useState('companies-list');
+
+//   return (
+//     <>
+//       <style>{`
+//         .sidebar-parent:hover {
+//           background: rgba(255, 255, 255, 0.08);
+//           color: #fff !important;
+//           transform: translateX(2px);
+//         }
+        
+//         .nav-link-item:hover {
+//           background: rgba(255, 255, 255, 0.06);
+//           color: rgba(255, 255, 255, 0.9);
+//           transform: translateX(3px);
+//         }
+        
+//         .nav-link-item.active:hover {
+//           background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+//           transform: translateX(3px);
+//         }
+        
+//         .logo-glow {
+//           filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.3));
+//         }
+        
+//         ::-webkit-scrollbar {
+//           width: 6px;
+//         }
+        
+//         ::-webkit-scrollbar-track {
+//           background: transparent;
+//         }
+        
+//         ::-webkit-scrollbar-thumb {
+//           background: rgba(255, 255, 255, 0.2);
+//           border-radius: 3px;
+//         }
+        
+//         ::-webkit-scrollbar-thumb:hover {
+//           background: rgba(255, 255, 255, 0.3);
+//         }
+//       `}</style>
+      
+//       <div style={{
+//         height: '100vh',
+//         width: '100vw',
+//         background: '#0f1117',
+//         display: 'flex',
+//       }}>
+//         <div
+//           onMouseEnter={() => setExpanded(true)}
+//           onMouseLeave={() => setExpanded(false)}
+//           style={{
+//             width: expanded ? '270px' : '80px',
+//             transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+//             background: 'linear-gradient(180deg, #1a1d23 0%, #141619 100%)',
+//             borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+//             boxShadow: '4px 0 24px rgba(0, 0, 0, 0.3)',
+//             display: 'flex',
+//             flexDirection: 'column',
+//             color: '#fff',
+//           }}
+//         >
+//           {/* Logo Section */}
+//           <div style={{
+//             padding: '1.5rem 1rem',
+//             borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+//             display: 'flex',
+//             justifyContent: 'center',
+//             alignItems: 'center',
+//             minHeight: '85px',
+//           }}>
+//             {expanded ? (
+//               <img
+//                 src="https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png"
+//                 alt="Company Logo"
+//                 style={{ maxWidth: '180px', height: 'auto' }}
+//                 className="logo-glow"
+//               />
+//             ) : (
+//               <img
+//                 src="https://hrms.mightymediatech.com/backend/assets/images/mmt%20favicon-01-01.png"
+//                 alt="Logo"
+//                 style={{ width: '44px', height: 'auto', borderRadius: '50%' }}
+//                 className="logo-glow"
+//               />
+//             )}
+//           </div>
+
+//           {/* Navigation */}
+//           <nav style={{
+//             flex: 1,
+//             padding: '1rem 0.75rem',
+//             overflowY: 'auto',
+//           }}>
+//             {/* Companies */}
+//             <SidebarItem icon={Building2} text="Companies" expanded={expanded}>
+//               {[
+//                 <NavItem 
+//                   key="companies-create"
+//                   icon={PlusCircle} 
+//                   text="Add Company"
+//                   active={activeLink === 'companies-create'}
+//                   onClick={() => setActiveLink('/company/create')}
+//                 />,
+//                 <NavItem 
+//                   key="companies-list"
+//                   icon={FolderOpen} 
+//                   text="Company List"
+//                   active={activeLink === 'companies-list'}
+//                   onClick={() => setActiveLink('companies-list')}
+//                 />
+//               ]}
+//             </SidebarItem>
+
+//             {/* Customers */}
+//             <SidebarItem icon={Users} text="Customers" expanded={expanded}>
+//               {[
+//                 <NavItem 
+//                   key="customers-create"
+//                   icon={PlusCircle} 
+//                   text="Add Customer"
+//                   active={activeLink === 'customers-create'}
+//                   onClick={() => setActiveLink('customers-create')}
+//                 />,
+//                 <NavItem 
+//                   key="customers-list"
+//                   icon={FolderOpen} 
+//                   text="Customer List"
+//                   active={activeLink === 'customers-list'}
+//                   onClick={() => setActiveLink('customers-list')}
+//                 />
+//               ]}
+//             </SidebarItem>
+
+//             {/* Invoices */}
+//             <SidebarItem icon={FileText} text="Invoices" expanded={expanded}>
+//               {[
+//                 <NavItem 
+//                   key="invoices-create"
+//                   icon={PlusCircle} 
+//                   text="Create Invoice"
+//                   active={activeLink === 'invoices-create'}
+//                   onClick={() => setActiveLink('invoices-create')}
+//                 />,
+//                 <NavItem 
+//                   key="invoices-list"
+//                   icon={FolderOpen} 
+//                   text="Invoice List"
+//                   active={activeLink === 'invoices-list'}
+//                   onClick={() => setActiveLink('invoices-list')}
+//                 />,
+//                 <NavItem 
+//                   key="invoices-templates"
+//                   icon={File} 
+//                   text="Templates"
+//                   active={activeLink === 'invoices-templates'}
+//                   onClick={() => setActiveLink('invoices-templates')}
+//                 />,
+//                 <NavItem 
+//                   key="invoices-recurring"
+//                   icon={RefreshCw} 
+//                   text="Recurring"
+//                   active={activeLink === 'invoices-recurring'}
+//                   onClick={() => setActiveLink('invoices-recurring')}
+//                 />,
+//                 <NavItem 
+//                   key="invoices-view"
+//                   icon={FileText} 
+//                   text="View Invoice"
+//                   active={activeLink === 'invoices-view'}
+//                   onClick={() => setActiveLink('invoices-view')}
+//                 />
+//               ]}
+//             </SidebarItem>
+//           </nav>
+
+//           {/* Footer */}
+//           {expanded && (
+//             <div style={{
+//               padding: '0.75rem',
+//               borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+//               fontSize: '0.75rem',
+//               color: 'rgba(255, 255, 255, 0.4)',
+//               textAlign: 'center',
+//             }}>
+//               v1.2.0 • Powered by MMT
+//             </div>
+//           )}
+//         </div>
+//       </div>
+//     </>
+//   );
+// }
