@@ -48,6 +48,7 @@ const InvoiceManagement = () => {
   ]);
   
   // Settings
+  const [customers, setCustomers] = useState([]);
   const [recurring, setRecurring] = useState(false);
   const [recurringFrequency, setRecurringFrequency] = useState('monthly');
   const [recurringInterval, setRecurringInterval] = useState('1');
@@ -71,11 +72,7 @@ const InvoiceManagement = () => {
     { name: "Adidas Ultraboost", rate: 180, tax: 8.5, unit: "Pair" }
   ];
 
-  const BILLERS = ["Kanakku", "MMT"];
-  const CUSTOMERS = [
-    "Timesquare Tech", "Emily Clark", "John Carter", 
-    "Sophia White", "Michael Johnson"
-  ];
+  
   const BANK_ACCOUNTS = [
     "Andrew - 5225655545555454 (Swiss Bank)",
     "Mark Salween - 4654145644566 (International Bank)",
@@ -83,6 +80,7 @@ const InvoiceManagement = () => {
     "David Chen - 2345678901234567 (National Bank)",
     "Emily Johnson - 3456789012345678 (Community Credit Union)"
   ];
+  const BILLERS = ["Kanakku", "MMT", "Admin", "Your Company Name"];
   const SIGNATURES = ["Adrian", "Emily Clark", "John Carter", "Michael Johnson", "Olivia Harris"];
 
   useEffect(() => {
@@ -222,6 +220,13 @@ const InvoiceManagement = () => {
     return Object.keys(newErrors).length === 0;
   }, [customerName, customerEmail, billedBy, status, items]);
 
+
+
+
+  useEffect(() => {
+  const storedCustomers = JSON.parse(localStorage.getItem('customers') || '[]');
+  setCustomers(storedCustomers);
+}, []);
   // Handle submit (customer.email بھی سیو کرو)
   const handleSubmit = useCallback(async () => {
     if (!validateForm()) return;
@@ -619,19 +624,34 @@ const InvoiceManagement = () => {
                       Customer Name <span className="text-danger">*</span>
                     </label>
                     <select
-                      className={`form-select ${errors.customerName ? 'form-error' : ''}`}
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                    >
-                      <option value="">Select Customer</option>
-                      {CUSTOMERS.map(customer => (
-                        <option key={customer} value={customer}>{customer}</option>
-                      ))}
-                    </select>
+  className={`form-select ${errors.customerName ? 'form-error' : ''}`}
+  value={customerName}
+  onChange={(e) => {
+    const selectedCustomer = customers.find(c => c.name === e.target.value);
+    setCustomerName(e.target.value);
+    
+    if (selectedCustomer?.email) {
+      setCustomerEmail(selectedCustomer.email);
+    } else {
+      setCustomerEmail('');
+    }
+  }}
+>
+  <option value="">Select Customer</option>
+  {customers.map((customer) => (
+    <option 
+      key={customer.id || customer.name} 
+      value={customer.name}
+    >
+      {customer.name} 
+      {customer.company ? ` (${customer.company})` : ''}
+    </option>
+  ))}
+</select>
                     <ErrorMessage field="customerName" />
                   </div>
 
-                  {/* Customer Email فیلڈ */}
+                  {/* Customer Email فیلڈ
                   <div className="mb-3">
                     <label className="form-label fw-semibold">
                       Customer Email <span className="text-danger">*</span>
@@ -644,7 +664,7 @@ const InvoiceManagement = () => {
                       placeholder="customer@example.com"
                     />
                     <ErrorMessage field="customerEmail" />
-                  </div>
+                  </div> */}
                 </div>
               </div>
             </div>

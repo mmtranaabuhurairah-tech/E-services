@@ -254,7 +254,7 @@ const Sidebar = ({ onExpandChange }) => {
           {/* Customers */}
           <SidebarItem icon={Users} text="Customers" expanded={expanded}>
             <NavLink
-              to="/customer/create"
+              to="/customer/crud"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
                 color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',

@@ -51,9 +51,7 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
     shippingAddress: '',
     shippingPostalCode: '',
     showEmailInvoice: false,
-    showPhoneInvoice: false,
-    signatures: [],
-    bankAccounts: []
+    showPhoneInvoice: false
   });
 
   const [logoPreview, setLogoPreview] = useState(company?.logo || null);
@@ -83,96 +81,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
     setFormData(prev => ({ ...prev, logo: null }));
   };
 
-  const addSignature = () => {
-    setFormData(prev => ({
-      ...prev,
-      signatures: [...prev.signatures, {
-        id: Date.now(),
-        signerName: '',
-        designation: '',
-        signatureImage: null,
-        signaturePreview: null
-      }]
-    }));
-  };
-
-  const removeSignature = (id) => {
-    setFormData(prev => ({
-      ...prev,
-      signatures: prev.signatures.filter(sig => sig.id !== id)
-    }));
-  };
-
-  const updateSignatureName = (id, field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      signatures: prev.signatures.map(sig =>
-        sig.id === id ? { ...sig, [field]: value } : sig
-      )
-    }));
-  };
-
-  const handleSignatureImageChange = (id, e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData(prev => ({
-          ...prev,
-          signatures: prev.signatures.map(sig =>
-            sig.id === id ? { 
-              ...sig, 
-              signatureImage: reader.result,
-              signaturePreview: reader.result 
-            } : sig
-          )
-        }));
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const removeSignatureImage = (id) => {
-    setFormData(prev => ({
-      ...prev,
-      signatures: prev.signatures.map(sig =>
-        sig.id === id ? { ...sig, signatureImage: null, signaturePreview: null } : sig
-      )
-    }));
-  };
-
-  const addBankAccount = () => {
-    setFormData(prev => ({
-      ...prev,
-      bankAccounts: [...prev.bankAccounts, {
-        id: Date.now(),
-        bankName: '',
-        accountTitle: '',
-        accountNumber: '',
-        iban: '',
-        swiftCode: '',
-        branchName: '',
-        branchCode: ''
-      }]
-    }));
-  };
-
-  const removeBankAccount = (id) => {
-    setFormData(prev => ({
-      ...prev,
-      bankAccounts: prev.bankAccounts.filter(acc => acc.id !== id)
-    }));
-  };
-
-  const updateBankAccount = (id, field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      bankAccounts: prev.bankAccounts.map(acc =>
-        acc.id === id ? { ...acc, [field]: value } : acc
-      )
-    }));
-  };
-
   const copyBillingToShipping = () => {
     setFormData(prev => ({
       ...prev,
@@ -186,26 +94,10 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
   };
 
   const handleSubmit = () => {
-    const errors = [];
-
-    if (!formData.companyName?.trim()) errors.push("Company Name");
-    if (!formData.registrationNumber?.trim()) errors.push("Registration Number");
-    if (!formData.email?.trim()) errors.push("Email Address");
-    else if (!/\S+@\S+\.\S+/.test(formData.email)) errors.push("Valid Email Address");
-    if (!formData.phone?.trim()) errors.push("Phone Number");
-    if (!formData.streetAddress?.trim()) errors.push("Street Address");
-    if (!formData.city?.trim()) errors.push("City");
-    if (!formData.country?.trim()) errors.push("Country");
-
-    // Signatures validation
-    const hasInvalidSignature = formData.signatures.some(sig => !sig.signerName?.trim());
-    if (hasInvalidSignature) errors.push("All signatures must have Signer Name");
-
-    if (errors.length > 0) {
-      alert(`Required fields bhar dain ya sahi format mein dalain!\n\n• ${errors.join('\n• ')}`);
+    if (!formData.companyName || !formData.registrationNumber || !formData.email || !formData.phone || !formData.streetAddress || !formData.city || !formData.country) {
+      alert('Required fields bhar dain!');
       return;
     }
-
     onSave(formData);
   };
 
@@ -214,15 +106,11 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
       <div className="card shadow-lg border-0 rounded-4">
         <div className="card-body p-3 p-md-4">
           <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-3 mb-md-4 gap-2">
-            <h1 className="h4 h-md-3 fw-bold mb-0" style={{ color: '#000' }}>
+            <h1 className="h4 h-md-3 fw-bold text-primary mb-0">
               <i className="bi bi-pencil-square me-2"></i>
               {isEditing ? 'Edit Company' : 'Add New Company'}
             </h1>
-            <button onClick={onCancel} className="btn" style={{ 
-              backgroundColor: '#6c757d', 
-              color: '#fff',
-              border: 'none'
-            }}>
+            <button onClick={onCancel} className="btn btn-secondary">
               <i className="bi bi-arrow-left me-2"></i>Back to List
             </button>
           </div>
@@ -230,9 +118,9 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
           <div className="row g-3">
             {/* Company Logo Section */}
             <div className="col-12">
-              <div className="card" style={{ border: '2px solid #000' }}>
+              <div className="card border-primary">
                 <div className="card-body text-center py-3 py-md-4">
-                  <h6 className="mb-3 fs-6 fs-md-5" style={{ color: '#000' }}>
+                  <h6 className="text-primary mb-3 fs-6 fs-md-5">
                     <i className="bi bi-image me-2"></i>Company Logo
                   </h6>
                   <div className="mb-3">
@@ -246,47 +134,28 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                             width: '120px',
                             height: '120px',
                             objectFit: 'cover',
-                            border: '4px solid #000'
+                            border: '4px solid #0d6efd'
                           }}
                         />
                         <button
                           type="button"
                           onClick={handleRemoveLogo}
-                          className="btn btn-sm rounded-circle position-absolute"
-                          style={{ 
-                            top: '-5px', 
-                            right: '-5px', 
-                            width: '28px', 
-                            height: '28px', 
-                            padding: '0',
-                            backgroundColor: '#000',
-                            color: '#fff',
-                            border: 'none'
-                          }}
+                          className="btn btn-danger btn-sm rounded-circle position-absolute"
+                          style={{ top: '-5px', right: '-5px', width: '28px', height: '28px', padding: '0' }}
                         >
                           <i className="bi bi-x-lg"></i>
                         </button>
                       </div>
                     ) : (
                       <div
-                        className="rounded d-inline-flex align-items-center justify-content-center"
-                        style={{ 
-                          width: '120px', 
-                          height: '120px', 
-                          border: '3px dashed #000',
-                          backgroundColor: '#f8f9fa',
-                          color: '#000'
-                        }}
+                        className="bg-primary bg-opacity-10 text-primary rounded d-inline-flex align-items-center justify-content-center"
+                        style={{ width: '120px', height: '120px', border: '3px dashed #0d6efd' }}
                       >
                         <i className="bi bi-building" style={{ fontSize: '3rem' }}></i>
                       </div>
                     )}
                   </div>
-                  <label htmlFor="companyLogo" className="btn btn-sm" style={{
-                    backgroundColor: '#000',
-                    color: '#fff',
-                    border: 'none'
-                  }}>
+                  <label htmlFor="companyLogo" className="btn btn-primary btn-sm">
                     <i className="bi bi-upload me-2"></i>
                     {logoPreview ? 'Change Logo' : 'Upload Logo'}
                   </label>
@@ -306,8 +175,8 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
 
             {/* Basic Information */}
             <div className="col-12">
-              <div className="p-2 p-md-3 rounded" style={{ backgroundColor: '#f8f9fa', border: '1px solid #dee2e6' }}>
-                <h6 className="mb-0 fs-6" style={{ color: '#000' }}>
+              <div className="bg-light p-2 p-md-3 rounded">
+                <h6 className="text-primary mb-0 fs-6">
                   <i className="bi bi-info-circle me-2"></i>Basic Information
                 </h6>
               </div>
@@ -324,7 +193,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.companyName}
                 onChange={handleChange}
                 placeholder="Enter company name"
-                required
               />
             </div>
 
@@ -353,9 +221,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.registrationNumber}
                 onChange={handleChange}
                 placeholder="Enter registration number"
-                pattern="[0-9A-Za-z-]{5,}"
-                title="Minimum 5 characters (letters, numbers, hyphen allowed)"
-                required
               />
             </div>
 
@@ -382,7 +247,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 name="industry"
                 value={formData.industry}
                 onChange={handleChange}
-                style={{ borderColor: '#dee2e6' }}
               >
                 <option value="">- Select an Industry -</option>
                 <option value="Technology">Technology</option>
@@ -408,7 +272,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 name="companyType"
                 value={formData.companyType}
                 onChange={handleChange}
-                style={{ borderColor: '#dee2e6' }}
               >
                 <option value="">Select Type</option>
                 <option value="private">Private Limited</option>
@@ -429,7 +292,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 name="incorporationDate"
                 value={formData.incorporationDate}
                 onChange={handleChange}
-                style={{ borderColor: '#dee2e6' }}
               />
             </div>
 
@@ -442,7 +304,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 name="companyStatus"
                 value={formData.companyStatus}
                 onChange={handleChange}
-                style={{ borderColor: '#dee2e6' }}
               >
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
@@ -462,14 +323,13 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.businessDescription}
                 onChange={handleChange}
                 placeholder="Describe your business..."
-                style={{ borderColor: '#dee2e6' }}
               ></textarea>
             </div>
 
             {/* Contact Information */}
             <div className="col-12 mt-3 mt-md-4">
-              <div className="p-2 p-md-3 rounded" style={{ backgroundColor: '#f8f9fa', border: '1px solid #dee2e6' }}>
-                <h6 className="mb-0 fs-6" style={{ color: '#000' }}>
+              <div className="bg-light p-2 p-md-3 rounded">
+                <h6 className="text-primary mb-0 fs-6">
                   <i className="bi bi-telephone me-2"></i>Contact Information
                 </h6>
               </div>
@@ -486,7 +346,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="company@example.com"
-                required
               />
             </div>
 
@@ -501,9 +360,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="+92 300 1234567"
-                pattern="\+?\d{8,15}"
-                title="8 to 15 digits with optional +"
-                required
               />
             </div>
 
@@ -512,7 +368,7 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 <i className="bi bi-whatsapp me-1"></i>WhatsApp Number
               </label>
               <div className="input-group">
-                <span className="input-group-text" style={{ borderColor: '#dee2e6' }}>+92</span>
+                <span className="input-group-text">+92</span>
                 <input
                   type="tel"
                   className="form-control"
@@ -520,8 +376,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                   value={formData.whatsapp}
                   onChange={handleChange}
                   placeholder="3001234567"
-                  pattern="\d{10}"
-                  title="10 digits only (without +92)"
                 />
               </div>
             </div>
@@ -537,14 +391,13 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.website}
                 onChange={handleChange}
                 placeholder="https://www.example.com"
-                style={{ borderColor: '#dee2e6' }}
               />
             </div>
 
             {/* Address Information */}
             <div className="col-12 mt-3 mt-md-4">
-              <div className="p-2 p-md-3 rounded" style={{ backgroundColor: '#f8f9fa', border: '1px solid #dee2e6' }}>
-                <h6 className="mb-0 fs-6" style={{ color: '#000' }}>
+              <div className="bg-light p-2 p-md-3 rounded">
+                <h6 className="text-primary mb-0 fs-6">
                   <i className="bi bi-geo-alt me-2"></i>Address Information
                 </h6>
               </div>
@@ -559,7 +412,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 name="country"
                 value={formData.country}
                 onChange={handleChange}
-                style={{ borderColor: '#dee2e6' }}
               >
                 <option value="Pakistan">Pakistan</option>
                 <option value="India">India</option>
@@ -581,7 +433,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.state}
                 onChange={handleChange}
                 placeholder="State / Province"
-                style={{ borderColor: '#dee2e6' }}
               />
             </div>
 
@@ -596,7 +447,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.city}
                 onChange={handleChange}
                 placeholder="City/Town Name"
-                required
               />
             </div>
 
@@ -611,7 +461,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.streetAddress}
                 onChange={handleChange}
                 placeholder="Street Address"
-                required
               />
             </div>
 
@@ -626,33 +475,19 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.postalCode}
                 onChange={handleChange}
                 placeholder="Postal Code"
-                pattern="[0-9A-Za-z\s-]{3,10}"
               />
             </div>
 
             {/* Shipping Details */}
             <div className="col-12 mt-3 mt-md-4">
-              <div className="p-2 p-md-3 rounded d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2" style={{ backgroundColor: '#f8f9fa', border: '1px solid #dee2e6' }}>
-                <h6 className="mb-0 fs-6" style={{ color: '#000' }}>
+              <div className="bg-light p-2 p-md-3 rounded d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
+                <h6 className="text-primary mb-0 fs-6">
                   <i className="bi bi-truck me-2"></i>Shipping Details <small className="text-muted">(optional)</small>
                 </h6>
                 <button
                   type="button"
-                  className="btn btn-sm"
+                  className="btn btn-sm btn-outline-primary"
                   onClick={copyBillingToShipping}
-                  style={{
-                    border: '2px solid #000',
-                    color: '#000',
-                    backgroundColor: 'transparent'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = '#000';
-                    e.currentTarget.style.color = '#fff';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.color = '#000';
-                  }}
                 >
                   <i className="bi bi-copy me-1"></i>Copy From Billing
                 </button>
@@ -670,7 +505,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.shippingName}
                 onChange={handleChange}
                 placeholder="Name"
-                style={{ borderColor: '#dee2e6' }}
               />
             </div>
 
@@ -685,7 +519,6 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.shippingCity}
                 onChange={handleChange}
                 placeholder="City/Town Name"
-                style={{ borderColor: '#dee2e6' }}
               />
             </div>
 
@@ -700,29 +533,13 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.shippingAddress}
                 onChange={handleChange}
                 placeholder="Street Address"
-                style={{ borderColor: '#dee2e6' }}
-              />
-            </div>
-
-            <div className="col-12 col-sm-6 col-md-4">
-              <label className="form-label fw-semibold small">
-                <i className="bi bi-mailbox me-1"></i>Shipping Postal Code
-              </label>
-              <input
-                type="text"
-                className="form-control"
-                name="shippingPostalCode"
-                value={formData.shippingPostalCode}
-                onChange={handleChange}
-                placeholder="Postal Code"
-                pattern="[0-9A-Za-z\s-]{3,10}"
               />
             </div>
 
             {/* Additional Details */}
             <div className="col-12 mt-3 mt-md-4">
-              <div className="p-2 p-md-3 rounded" style={{ backgroundColor: '#f8f9fa', border: '1px solid #dee2e6' }}>
-                <h6 className="mb-0 fs-6" style={{ color: '#000' }}>
+              <div className="bg-light p-2 p-md-3 rounded">
+                <h6 className="text-primary mb-0 fs-6">
                   <i className="bi bi-info-square me-2"></i>Additional Details
                 </h6>
               </div>
@@ -739,380 +556,56 @@ export default function CompanyForm({ company, isEditing, onSave, onCancel }) {
                 value={formData.notes}
                 onChange={handleChange}
                 placeholder="Add any additional notes..."
-                style={{ borderColor: '#dee2e6' }}
               ></textarea>
             </div>
+          </div>
 
-            {/* Company Signature Section */}
-            <div className="col-12 mt-3 mt-md-4">
-              <div className="p-2 p-md-3 rounded d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2" style={{ backgroundColor: '#f8f9fa', border: '1px solid #dee2e6' }}>
-                <h6 className="mb-0 fs-6" style={{ color: '#000' }}>
-                  <i className="bi bi-pen me-2"></i>Company Signatures
-                </h6>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={addSignature}
-                  style={{
-                    backgroundColor: '#000',
-                    color: '#fff',
-                    border: 'none'
-                  }}
-                >
-                  <i className="bi bi-plus-circle me-1"></i>Add Signature
-                </button>
-              </div>
-            </div>
+          <div className="d-flex flex-column flex-sm-row gap-3 mt-4 pt-4 border-top">
+            <button
+              type="button"
+              onClick={handleSubmit}
+              className="btn btn-sm w-100 pt-2 pb-2 fs-5 fw-bold"
+              style={{
+                border: '2px solid #387569',
+                color: '#387569',
+                backgroundColor: 'transparent',
+                transition: 'all 0.3s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#387569';
+                e.currentTarget.style.color = '#ffffff';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = '#387569';
+              }}
+            >
+              <i className="bi bi-bookmark-check-fill me-2"></i>
+              {isEditing ? 'Update Company' : 'Save Company'}
+            </button>
 
-            {formData.signatures.length === 0 && (
-              <div className="col-12">
-                <div className="alert alert-light text-center" style={{ border: '1px dashed #dee2e6' }}>
-                  <i className="bi bi-info-circle me-2"></i>
-                  No signatures added yet. Click "Add Signature" to add one.
-                </div>
-              </div>
-            )}
-
-            {formData.signatures.map((signature, index) => (
-              <div key={signature.id} className="col-12">
-                <div className="card mb-3" style={{ border: '2px solid #dee2e6' }}>
-                  <div className="card-body">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                      <h6 className="mb-0" style={{ color: '#000' }}>
-                        <i className="bi bi-pen-fill me-2"></i>Signature #{index + 1}
-                      </h6>
-                      <button
-                        type="button"
-                        onClick={() => removeSignature(signature.id)}
-                        className="btn btn-sm"
-                        style={{
-                          backgroundColor: '#dc3545',
-                          color: '#fff',
-                          border: 'none'
-                        }}
-                      >
-                        <i className="bi bi-trash me-1"></i>Remove
-                      </button>
-                    </div>
-
-                    <div className="row g-3">
-                      <div className="col-12 col-md-6">
-                        <label className="form-label fw-semibold small">
-                          <i className="bi bi-person me-1"></i>Signer Name *
-                        </label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={signature.signerName}
-                          onChange={(e) => updateSignatureName(signature.id, 'signerName', e.target.value)}
-                          placeholder="Enter signer name"
-                          required
-                        />
-                      </div>
-
-                      <div className="col-12 col-md-6">
-                        <label className="form-label fw-semibold small">
-                          <i className="bi bi-award me-1"></i>Designation
-                        </label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={signature.designation}
-                          onChange={(e) => updateSignatureName(signature.id, 'designation', e.target.value)}
-                          placeholder="e.g., CEO, Director, Manager"
-                        />
-                      </div>
-
-                      <div className="col-12">
-                        <label className="form-label fw-semibold small">
-                          <i className="bi bi-image me-1"></i>Signature Image
-                        </label>
-                        <div className="text-center py-3" style={{ border: '2px solid #dee2e6', borderRadius: '8px', backgroundColor: '#f8f9fa' }}>
-                          <div className="mb-3">
-                            {signature.signaturePreview ? (
-                              <div className="position-relative d-inline-block">
-                                <img
-                                  src={signature.signaturePreview}
-                                  alt="Signature Preview"
-                                  className="rounded"
-                                  style={{
-                                    maxWidth: '250px',
-                                    maxHeight: '100px',
-                                    objectFit: 'contain',
-                                    border: '2px solid #000',
-                                    padding: '8px',
-                                    backgroundColor: '#fff'
-                                  }}
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => removeSignatureImage(signature.id)}
-                                  className="btn btn-sm rounded-circle position-absolute"
-                                  style={{ 
-                                    top: '-8px', 
-                                    right: '-8px', 
-                                    width: '24px', 
-                                    height: '24px', 
-                                    padding: '0',
-                                    backgroundColor: '#dc3545',
-                                    color: '#fff',
-                                    border: 'none',
-                                    fontSize: '12px'
-                                  }}
-                                >
-                                  <i className="bi bi-x"></i>
-                                </button>
-                              </div>
-                            ) : (
-                              <div
-                                className="rounded d-inline-flex align-items-center justify-content-center"
-                                style={{ 
-                                  width: '250px', 
-                                  height: '100px', 
-                                  border: '2px dashed #6c757d',
-                                  backgroundColor: '#fff',
-                                  color: '#6c757d'
-                                }}
-                              >
-                                <div>
-                                  <i className="bi bi-pen d-block" style={{ fontSize: '2rem' }}></i>
-                                  <small>No signature uploaded</small>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                          <label htmlFor={`signature-${signature.id}`} className="btn btn-sm" style={{
-                            backgroundColor: '#000',
-                            color: '#fff',
-                            border: 'none'
-                          }}>
-                            <i className="bi bi-upload me-2"></i>
-                            {signature.signaturePreview ? 'Change' : 'Upload'}
-                          </label>
-                          <input
-                            id={`signature-${signature.id}`}
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => handleSignatureImageChange(signature.id, e)}
-                            className="d-none"
-                          />
-                          <p className="text-muted mt-2 mb-0">
-                            <small>PNG recommended (Max 2MB)</small>
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-
-            {/* Bank Accounts Section */}
-            <div className="col-12 mt-3 mt-md-4">
-              <div className="p-2 p-md-3 rounded d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2" style={{ backgroundColor: '#f8f9fa', border: '1px solid #dee2e6' }}>
-                <h6 className="mb-0 fs-6" style={{ color: '#000' }}>
-                  <i className="bi bi-bank me-2"></i>Bank Accounts
-                </h6>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={addBankAccount}
-                  style={{
-                    backgroundColor: '#000',
-                    color: '#fff',
-                    border: 'none'
-                  }}
-                >
-                  <i className="bi bi-plus-circle me-1"></i>Add Bank Account
-                </button>
-              </div>
-            </div>
-
-            {formData.bankAccounts.length === 0 && (
-              <div className="col-12">
-                <div className="alert alert-light text-center" style={{ border: '1px dashed #dee2e6' }}>
-                  <i className="bi bi-info-circle me-2"></i>
-                  No bank accounts added yet. Click "Add Bank Account" to add one.
-                </div>
-              </div>
-            )}
-
-            {formData.bankAccounts.map((account, index) => (
-              <div key={account.id} className="col-12">
-                <div className="card mb-3" style={{ border: '2px solid #dee2e6' }}>
-                  <div className="card-body">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                      <h6 className="mb-0" style={{ color: '#000' }}>
-                        <i className="bi bi-bank2 me-2"></i>Bank Account #{index + 1}
-                      </h6>
-                      <button
-                        type="button"
-                        onClick={() => removeBankAccount(account.id)}
-                        className="btn btn-sm"
-                        style={{
-                          backgroundColor: '#dc3545',
-                          color: '#fff',
-                          border: 'none'
-                        }}
-                      >
-                        <i className="bi bi-trash me-1"></i>Remove
-                      </button>
-                    </div>
-
-                    <div className="row g-3">
-                      <div className="col-12 col-md-6">
-                        <label className="form-label fw-semibold small">
-                          <i className="bi bi-bank me-1"></i>Bank Name
-                        </label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={account.bankName}
-                          onChange={(e) => updateBankAccount(account.id, 'bankName', e.target.value)}
-                          placeholder="Bank Name"
-                          style={{ borderColor: '#dee2e6' }}
-                        />
-                      </div>
-
-                      <div className="col-12 col-md-6">
-                        <label className="form-label fw-semibold small">
-                          <i className="bi bi-person me-1"></i>Account Title
-                        </label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={account.accountTitle}
-                          onChange={(e) => updateBankAccount(account.id, 'accountTitle', e.target.value)}
-                          placeholder="Account Title"
-                          style={{ borderColor: '#dee2e6' }}
-                        />
-                      </div>
-
-                      <div className="col-12 col-md-6">
-                        <label className="form-label fw-semibold small">
-                          <i className="bi bi-credit-card me-1"></i>Account Number
-                        </label>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]{5,20}"
-                          className="form-control"
-                          value={account.accountNumber}
-                          onChange={(e) => updateBankAccount(account.id, 'accountNumber', e.target.value)}
-                          placeholder="Account Number"
-                          style={{ borderColor: '#dee2e6' }}
-                        />
-                      </div>
-
-                      <div className="col-12 col-md-6">
-                        <label className="form-label fw-semibold small">
-                          <i className="bi bi-credit-card-2-front me-1"></i>IBAN
-                        </label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={account.iban}
-                          onChange={(e) => updateBankAccount(account.id, 'iban', e.target.value)}
-                          placeholder="PK36ABCD0000001234567890"
-                          pattern="[A-Za-z0-9]{5,34}"
-                        />
-                      </div>
-
-                      <div className="col-12 col-md-4">
-                        <label className="form-label fw-semibold small">
-                          <i className="bi bi-globe me-1"></i>SWIFT Code
-                        </label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={account.swiftCode}
-                          onChange={(e) => updateBankAccount(account.id, 'swiftCode', e.target.value)}
-                          placeholder="SWIFT/BIC Code"
-                          style={{ borderColor: '#dee2e6' }}
-                        />
-                      </div>
-
-                      <div className="col-12 col-md-4">
-                        <label className="form-label fw-semibold small">
-                          <i className="bi bi-building me-1"></i>Branch Name
-                        </label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={account.branchName}
-                          onChange={(e) => updateBankAccount(account.id, 'branchName', e.target.value)}
-                          placeholder="Branch Name"
-                          style={{ borderColor: '#dee2e6' }}
-                        />
-                      </div>
-
-                      <div className="col-12 col-md-4">
-                        <label className="form-label fw-semibold small">
-                          <i className="bi bi-hash me-1"></i>Branch Code
-                        </label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={account.branchCode}
-                          onChange={(e) => updateBankAccount(account.id, 'branchCode', e.target.value)}
-                          placeholder="Branch Code"
-                          style={{ borderColor: '#dee2e6' }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-
-            {/* Submit Buttons */}
-            <div className="d-flex flex-column flex-sm-row gap-3 mt-4 pt-4 border-top">
-              <button
-                type="button"
-                onClick={handleSubmit}
-                className="btn btn-sm w-100 pt-2 pb-2 fs-5 fw-bold"
-                style={{
-                  border: '2px solid #000',
-                  color: '#000',
-                  backgroundColor: 'transparent',
-                  transition: 'all 0.3s ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#000';
-                  e.currentTarget.style.color = '#ffffff';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.color = '#000';
-                }}
-              >
-                <i className="bi bi-bookmark-check-fill me-2"></i>
-                {isEditing ? 'Update Company' : 'Save Company'}
-              </button>
-
-              <button
-                type="button"
-                onClick={onCancel}
-                className="btn btn-sm w-100 pt-2 pb-2 fs-5 fw-bold"
-                style={{
-                  border: '2px solid #6c757d',
-                  color: '#6c757d',
-                  backgroundColor: 'transparent',
-                  transition: 'all 0.3s ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#6c757d';
-                  e.currentTarget.style.color = '#ffffff';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.color = '#6c757d';
-                }}
-              >
-                <i className="bi bi-x-circle me-2"></i>
-                Cancel
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onCancel}
+              className="btn btn-sm w-100 pt-2 pb-2 fs-5 fw-bold"
+              style={{
+                border: '2px solid #387569',
+                color: '#387569',
+                backgroundColor: 'transparent',
+                transition: 'all 0.3s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#387569';
+                e.currentTarget.style.color = '#ffffff';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = '#387569';
+              }}
+            >
+              <i className="bi bi-x-circle me-2"></i>
+              Cancel
+            </button>
           </div>
         </div>
       </div>

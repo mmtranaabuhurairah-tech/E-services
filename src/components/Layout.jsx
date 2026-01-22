@@ -1,6 +1,6 @@
 // src/components/Layout.jsx
 import React, { useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Form } from 'react-router-dom';
 import Sidebar from './Sidebar';
 
 // Invoice pages (ye sahi lag rahe hain)
@@ -13,13 +13,9 @@ import InvoiceView from '../pages/Invoiceview';           // ← note: Invoicevi
 
 // Company pages – correct folder: companymcrud
 import CompanyList from '../pages/companycrud/CompanyList';
-import CompanyForm from '../pages/companycrud/CompanyForm';
-import CompanyView from '../pages/companycrud/CompanyView';
-
-// Customer pages – correct folder: customermcrud
+import CustomerCRUD from '../pages/customercrud/CustomerCRUD';
+import CompanyCRUD from '../pages/companycrud/CompanyCRUD';
 import CustomerList from '../pages/customercrud/CustomerList';
-import CustomerForm from '../pages/customercrud/CustomerForm';
-import CustomerView from '../pages/customercrud/CustomerView';
 
 function Layout() {
   const [expanded, setExpanded] = useState(false);
@@ -48,16 +44,12 @@ function Layout() {
           <Route path="/invoices/view/:id" element={<InvoiceView />} />
 
           {/* Company Routes */}
-          <Route path="/company/list" element={<CompanyList />} />
-          <Route path="/company/create" element={<CompanyForm />} />
-          <Route path="/company/edit/:id" element={<CompanyForm />} />
-          <Route path="/company/view/:id" element={<CompanyView />} />
-
+          <Route path="/company/crud" element={<CompanyCRUD/>} />
+          <Route path="/company/list" element={<CompanyList/>} />
           {/* Customer Routes */}
-          <Route path="/customer/list" element={<CustomerList />} />
-          <Route path="/customer/create" element={<CustomerForm />} />
-          <Route path="/customer/edit/:id" element={<CustomerForm />} />
-          <Route path="/customer/view/:id" element={<CustomerView />} />
+          <Route path="/customer/crud" element={<CustomerCRUD/>} />
+          <Route path="/customer/list" element={<CustomerList/>} />
+        
         </Routes>
       </div>
     </div>
