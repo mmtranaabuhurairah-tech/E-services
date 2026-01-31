@@ -84,13 +84,13 @@ const Sidebar = ({ onExpandChange }) => {
     <>
       <style>{`
         .sidebar-parent:hover {
-          background: rgba(255, 255, 255, 0.08);
+          background: rgba(255, 255, 255, 0.1);
           color: #fff !important;
           transform: translateX(2px);
         }
         
         .sidebar-parent.collapsed:hover {
-          background: rgba(59, 130, 246, 0.15);
+          background: rgba(255, 255, 255, 0.1);
         }
         
         .nav-link-item {
@@ -98,13 +98,9 @@ const Sidebar = ({ onExpandChange }) => {
         }
         
         .nav-link-item:hover {
-          background: rgba(255, 255, 255, 0.06);
-          color: rgba(255, 255, 255, 0.9) !important;
+          background: rgba(255, 255, 255, 0.08);
+          color: rgba(255, 255, 255, 0.9);
           transform: translateX(3px);
-        }
-        
-        .logo-glow {
-          filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.3));
         }
         
         ::-webkit-scrollbar {
@@ -132,9 +128,9 @@ const Sidebar = ({ onExpandChange }) => {
           height: '100vh',
           width: expanded ? '270px' : '80px',
           transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-          background: 'linear-gradient(180deg, #1a1d23 0%, #141619 100%)',
-          borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-          boxShadow: '4px 0 24px rgba(0, 0, 0, 0.3)',
+          background: '#000000',
+          borderRight: '1px solid rgba(255, 255, 255, 0.1)',
+          boxShadow: '4px 0 24px rgba(0, 0, 0, 0.5)',
           position: 'fixed',
           top: 0,
           left: 0,
@@ -148,7 +144,7 @@ const Sidebar = ({ onExpandChange }) => {
         <div
           style={{
             padding: '1.5rem 1rem',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
@@ -159,15 +155,13 @@ const Sidebar = ({ onExpandChange }) => {
             <img
               src="https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png"
               alt="Company Logo"
-              style={{ maxWidth: '180px', height: 'auto' }}
-              className="logo-glow"
+              style={{ maxWidth: '180px', height: 'auto', filter: 'grayscale(1) brightness(1.2)' }}
             />
           ) : (
             <img
               src="https://hrms.mightymediatech.com/backend/assets/images/mmt%20favicon-01-01.png"
               alt="Logo"
-              style={{ width: '44px', height: 'auto', borderRadius: '50%' }}
-              className="logo-glow"
+              style={{ width: '44px', height: 'auto', borderRadius: '50%', filter: 'grayscale(1) brightness(1.2)' }}
             />
           )}
         </div>
@@ -177,18 +171,18 @@ const Sidebar = ({ onExpandChange }) => {
           {/* Companies */}
           <SidebarItem icon={Building2} text="Companies" expanded={expanded}>
             <NavLink
-              to="/company/create"
+              to="/company/crud"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
                 background: isActive
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  ? '#ffffff'
                   : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
-                fontWeight: 500,
+                fontWeight: 600,
                 position: 'relative',
                 overflow: 'hidden',
               })}
@@ -202,12 +196,12 @@ const Sidebar = ({ onExpandChange }) => {
                         left: 0,
                         top: 0,
                         bottom: 0,
-                        width: '3px',
-                        background: 'rgba(255, 255, 255, 0.5)',
+                        width: '4px',
+                        background: '#000',
                       }}
                     />
                   )}
-                  <PlusCircle size={17} strokeWidth={2} />
+                  <PlusCircle size={17} strokeWidth={2.5} />
                   <span>Add Company</span>
                 </>
               )}
@@ -217,15 +211,15 @@ const Sidebar = ({ onExpandChange }) => {
               to="/company/list"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
                 background: isActive
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  ? '#ffffff'
                   : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
-                fontWeight: 500,
+                fontWeight: 600,
                 position: 'relative',
                 overflow: 'hidden',
               })}
@@ -239,12 +233,12 @@ const Sidebar = ({ onExpandChange }) => {
                         left: 0,
                         top: 0,
                         bottom: 0,
-                        width: '3px',
-                        background: 'rgba(255, 255, 255, 0.5)',
+                        width: '4px',
+                        background: '#000',
                       }}
                     />
                   )}
-                  <FolderOpen size={17} strokeWidth={2} />
+                  <FolderOpen size={17} strokeWidth={2.5} />
                   <span>Company List</span>
                 </>
               )}
@@ -257,15 +251,15 @@ const Sidebar = ({ onExpandChange }) => {
               to="/customer/crud"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
                 background: isActive
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  ? '#ffffff'
                   : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
-                fontWeight: 500,
+                fontWeight: 600,
                 position: 'relative',
                 overflow: 'hidden',
               })}
@@ -279,12 +273,12 @@ const Sidebar = ({ onExpandChange }) => {
                         left: 0,
                         top: 0,
                         bottom: 0,
-                        width: '3px',
-                        background: 'rgba(255, 255, 255, 0.5)',
+                        width: '4px',
+                        background: '#000',
                       }}
                     />
                   )}
-                  <PlusCircle size={17} strokeWidth={2} />
+                  <PlusCircle size={17} strokeWidth={2.5} />
                   <span>Add Customer</span>
                 </>
               )}
@@ -294,15 +288,15 @@ const Sidebar = ({ onExpandChange }) => {
               to="/customer/list"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
                 background: isActive
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  ? '#ffffff'
                   : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
-                fontWeight: 500,
+                fontWeight: 600,
                 position: 'relative',
                 overflow: 'hidden',
               })}
@@ -316,12 +310,12 @@ const Sidebar = ({ onExpandChange }) => {
                         left: 0,
                         top: 0,
                         bottom: 0,
-                        width: '3px',
-                        background: 'rgba(255, 255, 255, 0.5)',
+                        width: '4px',
+                        background: '#000',
                       }}
                     />
                   )}
-                  <FolderOpen size={17} strokeWidth={2} />
+                  <FolderOpen size={17} strokeWidth={2.5} />
                   <span>Customer List</span>
                 </>
               )}
@@ -334,15 +328,15 @@ const Sidebar = ({ onExpandChange }) => {
               to="/invoices/create"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
                 background: isActive
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  ? '#ffffff'
                   : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
-                fontWeight: 500,
+                fontWeight: 600,
                 position: 'relative',
                 overflow: 'hidden',
               })}
@@ -356,12 +350,12 @@ const Sidebar = ({ onExpandChange }) => {
                         left: 0,
                         top: 0,
                         bottom: 0,
-                        width: '3px',
-                        background: 'rgba(255, 255, 255, 0.5)',
+                        width: '4px',
+                        background: '#000',
                       }}
                     />
                   )}
-                  <PlusCircle size={17} strokeWidth={2} />
+                  <PlusCircle size={17} strokeWidth={2.5} />
                   <span>Create Invoice</span>
                 </>
               )}
@@ -371,15 +365,15 @@ const Sidebar = ({ onExpandChange }) => {
               to="/invoices/list"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
                 background: isActive
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  ? '#ffffff'
                   : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
-                fontWeight: 500,
+                fontWeight: 600,
                 position: 'relative',
                 overflow: 'hidden',
               })}
@@ -393,12 +387,12 @@ const Sidebar = ({ onExpandChange }) => {
                         left: 0,
                         top: 0,
                         bottom: 0,
-                        width: '3px',
-                        background: 'rgba(255, 255, 255, 0.5)',
+                        width: '4px',
+                        background: '#000',
                       }}
                     />
                   )}
-                  <FolderOpen size={17} strokeWidth={2} />
+                  <FolderOpen size={17} strokeWidth={2.5} />
                   <span>Invoice List</span>
                 </>
               )}
@@ -408,15 +402,15 @@ const Sidebar = ({ onExpandChange }) => {
               to="/invoices/templates"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
                 background: isActive
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+                  ? '#ffffff'
                   : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
+                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
-                fontWeight: 500,
+                fontWeight: 600,
                 position: 'relative',
                 overflow: 'hidden',
               })}
@@ -430,90 +424,17 @@ const Sidebar = ({ onExpandChange }) => {
                         left: 0,
                         top: 0,
                         bottom: 0,
-                        width: '3px',
-                        background: 'rgba(255, 255, 255, 0.5)',
+                        width: '4px',
+                        background: '#000',
                       }}
                     />
                   )}
-                  <File size={17} strokeWidth={2} />
+                  <File size={17} strokeWidth={2.5} />
                   <span>Templates</span>
                 </>
               )}
             </NavLink>
 
-            <NavLink
-              to="/invoices/recurring"
-              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
-              style={({ isActive }) => ({
-                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '0.5rem',
-                fontSize: '0.875rem',
-                fontWeight: 500,
-                position: 'relative',
-                overflow: 'hidden',
-              })}
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: '3px',
-                        background: 'rgba(255, 255, 255, 0.5)',
-                      }}
-                    />
-                  )}
-                  <RefreshCw size={17} strokeWidth={2} />
-                  <span>Recurring</span>
-                </>
-              )}
-            </NavLink>
-
-            <NavLink
-              to="/invoices/InvoiceView"
-              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
-              style={({ isActive }) => ({
-                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.3)' : 'none',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '0.5rem',
-                fontSize: '0.875rem',
-                fontWeight: 500,
-                position: 'relative',
-                overflow: 'hidden',
-              })}
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: '3px',
-                        background: 'rgba(255, 255, 255, 0.5)',
-                      }}
-                    />
-                  )}
-                  <FileText size={17} strokeWidth={2} />
-                  <span>View Invoice</span>
-                </>
-              )}
-            </NavLink>
           </SidebarItem>
         </nav>
 

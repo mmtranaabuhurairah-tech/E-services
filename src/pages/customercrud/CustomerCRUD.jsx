@@ -8,12 +8,12 @@ export default function CustomerCRUD() {
     const saved = localStorage.getItem('customers');
     return saved ? JSON.parse(saved) : [];
   });
-  
+
   const [currentScreen, setCurrentScreen] = useState('list');
   const [selectedCustomer, setSelectedCustomer] = useState(null);
-  const [formData, setFormData] = useState({ 
-    name: '', 
-    email: '', 
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
     phone: '',
     city: '',
     address: '',
@@ -55,7 +55,7 @@ export default function CustomerCRUD() {
       const jsPDFScript = document.createElement('script');
       jsPDFScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
       jsPDFScript.async = true;
-      
+
       const autoTableScript = document.createElement('script');
       autoTableScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js';
       autoTableScript.async = true;
@@ -75,9 +75,9 @@ export default function CustomerCRUD() {
   }, []);
 
   const handleAdd = () => {
-    setFormData({ 
-      name: '', 
-      email: '', 
+    setFormData({
+      name: '',
+      email: '',
       phone: '',
       city: '',
       address: '',
@@ -111,9 +111,9 @@ export default function CustomerCRUD() {
 
   const handleEdit = (customer) => {
     setSelectedCustomer(customer);
-    setFormData({ 
-      name: customer.name || '', 
-      email: customer.email || '', 
+    setFormData({
+      name: customer.name || '',
+      email: customer.email || '',
       phone: customer.phone || '',
       city: customer.city || '',
       address: customer.address || '',
@@ -159,7 +159,7 @@ export default function CustomerCRUD() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    
+
     if (!formData.name || !formData.email || !formData.phone) {
       alert('Naam, Email aur Phone zaruri hain!');
       return;
@@ -167,7 +167,7 @@ export default function CustomerCRUD() {
 
     if (currentScreen === 'edit') {
       // Update existing customer - SAVE ALL FIELDS
-      setCustomers(customers.map(c => 
+      setCustomers(customers.map(c =>
         c.id === selectedCustomer.id ? { ...formData, id: selectedCustomer.id, uniqueKey: selectedCustomer.uniqueKey } : c
       ));
     } else {
@@ -175,7 +175,7 @@ export default function CustomerCRUD() {
       const newCustomer = {
         ...formData,
         id: newId,
-        uniqueKey: `MMT-CUS-${String(newId).padStart(4, '0')}` 
+        uniqueKey: `MMT-CUS-${String(newId).padStart(4, '0')}`
       };
       setCustomers([...customers, newCustomer]);
     }
@@ -207,26 +207,26 @@ export default function CustomerCRUD() {
     try {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF('landscape');
-      
+
       const primaryColor = [57, 117, 104];
       const secondaryColor = [67, 138, 122];
-      
+
       doc.setFillColor(...primaryColor);
       doc.rect(0, 0, 297, 40, 'F');
-      
+
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(24);
       doc.text('Customer List Report', 148.5, 20, { align: 'center' });
-      
+
       doc.setFontSize(12);
       doc.text(`Generated on: ${new Date().toLocaleDateString('en-GB')}`, 148.5, 30, { align: 'center' });
-      
+
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(11);
       doc.text(`Total Customers: ${customers.length}`, 14, 50);
       doc.text(`Active: ${customers.filter(c => c.status === 'Active').length}`, 14, 57);
       doc.text(`Inactive: ${customers.filter(c => c.status === 'Inactive').length}`, 14, 64);
-      
+
       const tableData = customers.map(customer => [
         customer.id,
         customer.name,
@@ -238,7 +238,7 @@ export default function CustomerCRUD() {
         customer.country || '-',
         customer.status
       ]);
-      
+
       doc.autoTable({
         startY: 75,
         head: [['ID', 'Name', 'Email', 'Phone', 'Company', 'Industry', 'City', 'Country', 'Status']],
@@ -270,7 +270,7 @@ export default function CustomerCRUD() {
           8: { cellWidth: 20, halign: 'center' }
         }
       });
-      
+
       const pageCount = doc.internal.getNumberOfPages();
       for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
@@ -283,7 +283,7 @@ export default function CustomerCRUD() {
           { align: 'center' }
         );
       }
-      
+
       doc.save(`Customer_List_${new Date().toISOString().split('T')[0]}.pdf`);
     } catch (error) {
       alert('An error occurred while downloading the PDF. Please try again.');
@@ -299,24 +299,24 @@ export default function CustomerCRUD() {
     try {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
-      
+
       const primaryColor = [57, 117, 104];
-      
+
       doc.setFillColor(...primaryColor);
       doc.rect(0, 0, 210, 40, 'F');
-      
+
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(22);
       doc.text('Customer Profile', 105, 25, { align: 'center' });
-      
+
       let yPos = 60;
-      
+
       // Customer Name & Basic Info
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(18);
       doc.text(customer.name, 14, yPos);
       yPos += 8;
-      
+
       doc.setFontSize(10);
       doc.setTextColor(100, 100, 100);
       doc.text(`Status: ${customer.status} | ID: ${customer.id}`, 14, yPos);
@@ -324,7 +324,7 @@ export default function CustomerCRUD() {
         doc.text(`| Key: ${customer.uniqueKey}`, 70, yPos);
       }
       yPos += 10;
-      
+
       // Contact Information
       doc.setFillColor(245, 245, 245);
       doc.rect(14, yPos, 182, 8, 'F');
@@ -332,7 +332,7 @@ export default function CustomerCRUD() {
       doc.setFontSize(12);
       doc.text('Contact Information', 16, yPos + 5);
       yPos += 12;
-      
+
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(9);
       doc.text(`Email: ${customer.email}`, 16, yPos);
@@ -352,7 +352,7 @@ export default function CustomerCRUD() {
         yPos += 6;
       }
       yPos += 4;
-      
+
       // Company Information
       doc.setFillColor(245, 245, 245);
       doc.rect(14, yPos, 182, 8, 'F');
@@ -360,7 +360,7 @@ export default function CustomerCRUD() {
       doc.setFontSize(12);
       doc.text('Company Information', 16, yPos + 5);
       yPos += 12;
-      
+
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(9);
       doc.text(`Company: ${customer.company || 'N/A'}`, 16, yPos);
@@ -369,7 +369,7 @@ export default function CustomerCRUD() {
       yPos += 6;
       doc.text(`Business Alias: ${customer.businessAlias || 'N/A'}`, 16, yPos);
       yPos += 10;
-      
+
       // Billing Address
       doc.setFillColor(245, 245, 245);
       doc.rect(14, yPos, 182, 8, 'F');
@@ -377,7 +377,7 @@ export default function CustomerCRUD() {
       doc.setFontSize(12);
       doc.text('Billing Address', 16, yPos + 5);
       yPos += 12;
-      
+
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(9);
       doc.text(`Country: ${customer.country || 'N/A'}`, 16, yPos);
@@ -390,7 +390,7 @@ export default function CustomerCRUD() {
       yPos += 6;
       doc.text(`Postal Code: ${customer.postalCode || 'N/A'}`, 16, yPos);
       yPos += 10;
-      
+
       // Tax Information
       if (customer.taxId || customer.taxRate) {
         doc.setFillColor(245, 245, 245);
@@ -399,7 +399,7 @@ export default function CustomerCRUD() {
         doc.setFontSize(12);
         doc.text('Tax Information', 16, yPos + 5);
         yPos += 12;
-        
+
         doc.setTextColor(0, 0, 0);
         doc.setFontSize(9);
         if (customer.taxId) {
@@ -412,21 +412,21 @@ export default function CustomerCRUD() {
         }
         yPos += 4;
       }
-      
+
       // Shipping Address (if exists)
       if (customer.shippingName || customer.shippingAddress) {
         if (yPos > 240) {
           doc.addPage();
           yPos = 20;
         }
-        
+
         doc.setFillColor(245, 245, 245);
         doc.rect(14, yPos, 182, 8, 'F');
         doc.setTextColor(...primaryColor);
         doc.setFontSize(12);
         doc.text('Shipping Address', 16, yPos + 5);
         yPos += 12;
-        
+
         doc.setTextColor(0, 0, 0);
         doc.setFontSize(9);
         if (customer.shippingName) {
@@ -454,7 +454,7 @@ export default function CustomerCRUD() {
           yPos += 6;
         }
       }
-      
+
       // Notes
       if (customer.notes) {
         if (yPos > 240) {
@@ -468,13 +468,13 @@ export default function CustomerCRUD() {
         doc.setFontSize(12);
         doc.text('Notes', 16, yPos + 5);
         yPos += 12;
-        
+
         doc.setTextColor(0, 0, 0);
         doc.setFontSize(9);
         const splitNotes = doc.splitTextToSize(customer.notes, 170);
         doc.text(splitNotes, 16, yPos);
       }
-      
+
       // Footer
       doc.setFontSize(8);
       doc.setTextColor(140, 142, 145);
@@ -484,7 +484,7 @@ export default function CustomerCRUD() {
         280,
         { align: 'center' }
       );
-      
+
       doc.save(`Customer_${customer.name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`);
     } catch (error) {
       console.error(error);
@@ -502,13 +502,13 @@ export default function CustomerCRUD() {
         href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.5/font/bootstrap-icons.min.css"
         rel="stylesheet"
       />
-      
+
       <style>{`
         :root {
-          --primary-color: #387569;
-          --secondary-color: #438A7A;
-          --light-bg: #F5F5F5;
-          --text-gray: #8C8E91;
+          --primary-color: #000000;
+          --secondary-color: #333333;
+          --light-bg: #F8F9FA;
+          --text-gray: #6C757D;
         }
         
         body {
@@ -518,6 +518,7 @@ export default function CustomerCRUD() {
         .btn-primary {
           background-color: var(--primary-color) !important;
           border-color: var(--primary-color) !important;
+          color: #fff !important;
         }
         
         .btn-primary:hover {
@@ -538,12 +539,12 @@ export default function CustomerCRUD() {
         }
         
         .table-primary {
-          background-color: var(--secondary-color) !important;
+          background-color: #000 !important;
           color: white !important;
         }
         
         .bg-primary.bg-opacity-10 {
-          background-color: rgba(57, 117, 104, 0.1) !important;
+          background-color: rgba(0, 0, 0, 0.05) !important;
         }
         
         .text-muted {
@@ -555,7 +556,7 @@ export default function CustomerCRUD() {
         <div className="flex-grow-1 py-4 px-4">
           <div className="container-fluid">
             {currentScreen === 'list' && (
-              <CustomerList 
+              <CustomerList
                 customers={customers}
                 onAdd={handleAdd}
                 onEdit={handleEdit}
@@ -565,7 +566,7 @@ export default function CustomerCRUD() {
                 onDownloadSinglePDF={handleDownloadSingleCustomerPDF}
               />
             )}
-            
+
             {(currentScreen === 'add' || currentScreen === 'edit') && (
               <CustomerForm
                 formData={formData}
@@ -575,7 +576,7 @@ export default function CustomerCRUD() {
                 isEditMode={currentScreen === 'edit'}
               />
             )}
-            
+
             {currentScreen === 'view' && (
               <CustomerView
                 customer={selectedCustomer}

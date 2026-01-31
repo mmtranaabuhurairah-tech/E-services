@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  ArrowLeft, 
-  Download, 
-  Send, 
-  Printer, 
+import { useSearchParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Download,
+  Send,
+  Printer,
   Mail,
   Phone,
   MapPin,
@@ -13,25 +14,36 @@ import {
   DollarSign,
   Percent,
   FileText,
-  User
+  User,
+  AlertCircle,
+  Palette,
+  Clock,
+  CheckCircle2,
+  X
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import emailjs from '@emailjs/browser';
+import RecordPaymentModal from '../components/RecordPaymentModal';
+import TemplateRegistry from '../components/TemplateRegistry';
 
+// import { useSearchParams } from 'react-router-dom'; (ensure this is imported at top)
 const InvoiceView = () => {
+  const [searchParams] = useSearchParams();
   const [invoice, setInvoice] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('details');
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [userTemplates, setUserTemplates] = useState([]);
 
   useEffect(() => {
     const loadInvoice = () => {
       try {
-        // Get invoice ID from URL
-        const urlParams = new URLSearchParams(window.location.search);
-        const invoiceId = urlParams.get('id');
-        
+        const invoiceId = searchParams.get('id');
+        console.log("Loading invoice for ID:", invoiceId);
+
         if (!invoiceId) {
-          console.error('No invoice ID provided');
+          console.error('No invoice ID provided in URL');
           setIsLoading(false);
           return;
         }
@@ -40,28 +52,52 @@ const InvoiceView = () => {
         if (storedInvoices) {
           const invoices = JSON.parse(storedInvoices);
           const foundInvoice = invoices.find(inv => inv.id === invoiceId);
-          
+
           if (foundInvoice) {
+            // Helper to ensure number
+            const toNum = (val) => {
+              const num = parseFloat(val);
+              return isNaN(num) ? 0 : num;
+            };
+
+            const formattedItems = (foundInvoice.items || []).map(item => ({
+              ...item,
+              rate: toNum(item.rate),
+              quantity: toNum(item.quantity),
+              tax: toNum(item.tax),
+              amount: toNum(item.amount),
+              discount: toNum(item.discount)
+            }));
+
+            const formattedCharges = (foundInvoice.additionalCharges || []).map(charge => ({
+              ...charge,
+              amount: toNum(charge.amount)
+            }));
+
             // Format dates properly
             const formattedInvoice = {
               ...foundInvoice,
-              // Ensure items array exists
-              items: foundInvoice.items || [],
-              // Ensure additionalCharges array exists
-              additionalCharges: foundInvoice.additionalCharges || [],
+              items: formattedItems,
+              additionalCharges: formattedCharges,
               // Ensure notes and terms exist
               notes: foundInvoice.notes || '',
               terms: foundInvoice.terms || '',
               // Calculate totals if not present
-              subtotal: foundInvoice.subtotal || foundInvoice.items?.reduce((sum, item) => sum + (item.amount || 0), 0) || 0,
-              taxTotal: foundInvoice.taxTotal || foundInvoice.items?.reduce((sum, item) => sum + ((item.amount * (item.tax || 0)) / 100), 0) || 0,
-              discountTotal: foundInvoice.discountTotal || 0
+              subtotal: toNum(foundInvoice.subtotal || formattedItems.reduce((sum, item) => sum + item.amount, 0)),
+              taxTotal: toNum(foundInvoice.taxTotal || formattedItems.reduce((sum, item) => sum + ((item.amount * item.tax) / 100), 0)),
+              discountTotal: toNum(foundInvoice.discountTotal),
+              customer: foundInvoice.customer || { name: 'Unknown Customer', email: '', phone: '', avatar: '' },
+              amount: toNum(foundInvoice.amount),
+              paid: toNum(foundInvoice.paid),
+              globalDiscount: toNum(foundInvoice.globalDiscount)
             };
-            
+
             setInvoice(formattedInvoice);
           } else {
             console.error('Invoice not found:', invoiceId);
           }
+        } else {
+          console.warn("No invoices found in localStorage");
         }
       } catch (error) {
         console.error('Error loading invoice:', error);
@@ -70,38 +106,48 @@ const InvoiceView = () => {
       }
     };
 
+    // Load user templates
+    const storedUserTemplates = localStorage.getItem('userUploadedTemplates');
+    if (storedUserTemplates) {
+      try {
+        setUserTemplates(JSON.parse(storedUserTemplates));
+      } catch (err) {
+        console.error("Error loading user templates:", err);
+      }
+    }
+
     loadInvoice();
-  }, []);
+  }, [searchParams]);
 
   const downloadInvoicePDF = () => {
     if (!invoice) return;
 
     const doc = new jsPDF();
-    
+
     // Add watermark
     doc.setFillColor(240, 240, 240);
     doc.rect(0, 0, doc.internal.pageSize.width, doc.internal.pageSize.height, 'F');
-    
+
     // Company Header
     doc.setFontSize(24);
     doc.setTextColor(0, 102, 204);
     doc.text('INVOICE', 14, 25);
-    
+
     doc.setFontSize(10);
     doc.setTextColor(0, 0, 0);
-    
+
     // Left column - Company Info
     doc.text('Mighty Media Tech', 14, 40);
     doc.text('123 Business Street', 14, 46);
     doc.text('City, State 12345', 14, 52);
     doc.text('contact@mmt.com | +1 234 567 890', 14, 58);
-    
+
     // Right column - Invoice Info
     doc.text(`Invoice No: ${invoice.id}`, 150, 40);
     doc.text(`Date: ${invoice.createdOn}`, 150, 46);
     doc.text(`Due Date: ${invoice.dueDate || 'N/A'}`, 150, 52);
     doc.text(`Status: ${invoice.status.toUpperCase()}`, 150, 58);
-    
+
     // Customer Info
     doc.setFontSize(12);
     doc.text('Bill To:', 14, 70);
@@ -109,7 +155,7 @@ const InvoiceView = () => {
     doc.text(invoice.customer.name, 14, 76);
     doc.text(invoice.customer.email || 'customer@email.com', 14, 82);
     doc.text(invoice.customer.phone || '+1 234 567 890', 14, 88);
-    
+
     // Items Table
     if (invoice.items && invoice.items.length > 0) {
       const tableData = invoice.items.map(item => [
@@ -120,7 +166,7 @@ const InvoiceView = () => {
         `${item.tax}%`,
         `$${item.amount.toFixed(2)}`
       ]);
-      
+
       autoTable(doc, {
         startY: 100,
         head: [['Product', 'Qty', 'Unit', 'Rate', 'Tax %', 'Amount']],
@@ -137,42 +183,42 @@ const InvoiceView = () => {
         }
       });
     }
-    
+
     // Get final Y position after table
     const finalY = doc.lastAutoTable.finalY || 130;
-    
+
     // Summary Section
     doc.setFontSize(11);
-    
+
     // Subtotal
     doc.text('Subtotal:', 130, finalY + 10);
     doc.text(`$${invoice.subtotal.toFixed(2)}`, 180, finalY + 10, { align: 'right' });
-    
+
     // Tax
     if (invoice.taxTotal > 0) {
       doc.text('Tax:', 130, finalY + 17);
       doc.text(`$${invoice.taxTotal.toFixed(2)}`, 180, finalY + 17, { align: 'right' });
     }
-    
+
     // Discount
     if (invoice.discountTotal > 0) {
       doc.text('Discount:', 130, finalY + 24);
       doc.text(`-$${invoice.discountTotal.toFixed(2)}`, 180, finalY + 24, { align: 'right' });
     }
-    
+
     // Total
     doc.setFontSize(12);
     doc.setFont(undefined, 'bold');
     doc.text('Total:', 130, finalY + 35);
     doc.text(`$${invoice.amount.toFixed(2)}`, 180, finalY + 35, { align: 'right' });
-    
+
     // Paid Amount
     if (invoice.paid > 0) {
       doc.setFont(undefined, 'normal');
       doc.setTextColor(0, 128, 0);
       doc.text('Paid:', 130, finalY + 42);
       doc.text(`$${invoice.paid.toFixed(2)}`, 180, finalY + 42, { align: 'right' });
-      
+
       // Balance Due
       const balanceDue = invoice.amount - invoice.paid;
       if (balanceDue > 0) {
@@ -181,7 +227,7 @@ const InvoiceView = () => {
         doc.text(`$${balanceDue.toFixed(2)}`, 180, finalY + 49, { align: 'right' });
       }
     }
-    
+
     // Notes
     if (invoice.notes) {
       doc.setTextColor(0, 0, 0);
@@ -191,22 +237,15 @@ const InvoiceView = () => {
       const splitNotes = doc.splitTextToSize(invoice.notes, 180);
       doc.text(splitNotes, 14, finalY + 66);
     }
-    
+
     // Footer
     doc.setFontSize(8);
     doc.setTextColor(128, 128, 128);
     doc.text('Thank you for your business!', 14, doc.internal.pageSize.height - 20);
     doc.text('Mighty Media Tech | www.mightymediatech.com', 14, doc.internal.pageSize.height - 15);
-    
+
     doc.save(`${invoice.id}_invoice.pdf`);
   };
-
-
-useEffect(() => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const id = urlParams.get('id');
-  console.log("Viewing Invoice ID:", id);
-}, []);
 
 
 
@@ -214,13 +253,13 @@ useEffect(() => {
 
   const getStatusBadge = (status) => {
     const statusConfig = {
-      'paid': { class: 'badge bg-success', label: 'Paid', icon: '✓' },
-      'refunded': { class: 'badge bg-info', label: 'Refunded', icon: '↺' },
-      'cancelled': { class: 'badge bg-danger', label: 'Cancelled', icon: '✕' },
-      'partially-paid': { class: 'badge bg-primary', label: 'Partially Paid', icon: '⭕' },
-      'overdue': { class: 'badge bg-danger', label: 'Overdue', icon: '⚠' },
-      'unpaid': { class: 'badge bg-warning', label: 'Unpaid', icon: '⏰' },
-      'draft': { class: 'badge bg-secondary', label: 'Draft', icon: '📝' }
+      'paid': { class: 'badge bg-success', label: 'Paid', icon: <CheckCircle2 size={14} className="me-1" /> },
+      'refunded': { class: 'badge bg-info', label: 'Refunded', icon: <ArrowLeft size={14} className="me-1" /> },
+      'cancelled': { class: 'badge bg-danger', label: 'Cancelled', icon: <X size={14} className="me-1" /> },
+      'partially-paid': { class: 'badge bg-primary', label: 'Partially Paid', icon: <Clock size={14} className="me-1" /> },
+      'overdue': { class: 'badge bg-danger', label: 'Overdue', icon: <AlertCircle size={14} className="me-1" /> },
+      'unpaid': { class: 'badge bg-warning text-dark', label: 'Unpaid', icon: <Clock size={14} className="me-1" /> },
+      'draft': { class: 'badge bg-secondary', label: 'Draft', icon: <FileText size={14} className="me-1" /> }
     };
     const config = statusConfig[status] || statusConfig['draft'];
     return (
@@ -232,18 +271,80 @@ useEffect(() => {
 
   const calculateItemTotals = () => {
     if (!invoice?.items) return { subtotal: 0, tax: 0, discount: 0 };
-    
+
     const subtotal = invoice.items.reduce((sum, item) => sum + (item.amount || 0), 0);
     const tax = invoice.items.reduce((sum, item) => sum + ((item.amount * (item.tax || 0)) / 100), 0);
     const discount = invoice.items.reduce((sum, item) => sum + ((item.rate * item.quantity * (item.discount || 0)) / 100), 0);
-    
+
     return { subtotal, tax, discount };
+  };
+
+  const handleRecordPayment = () => {
+    setShowPaymentModal(true);
+  };
+
+  const handleSavePayment = (paymentDetails) => {
+    if (!invoice) return;
+
+    const newPaidAmount = (invoice.paid || 0) + paymentDetails.amount;
+    let newStatus = invoice.status;
+
+    // Determine status
+    if (newPaidAmount >= invoice.amount) {
+      newStatus = 'paid';
+    } else if (newPaidAmount > 0) {
+      newStatus = 'partially-paid';
+    }
+
+    const newPayment = {
+      ...paymentDetails,
+      id: Date.now().toString(), // Simple ID generation
+      dateRecorded: new Date().toISOString()
+    };
+
+    const updatedInvoice = {
+      ...invoice,
+      paid: newPaidAmount,
+      status: newStatus,
+      payments: [...(invoice.payments || []), newPayment]
+    };
+
+    // Update local state
+    setInvoice(updatedInvoice);
+
+    // Update localStorage
+    const storedInvoices = localStorage.getItem('invoices');
+    if (storedInvoices) {
+      const invoices = JSON.parse(storedInvoices);
+      const updatedInvoices = invoices.map(inv =>
+        inv.id === invoice.id ? updatedInvoice : inv
+      );
+      localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
+    }
+
+    setShowPaymentModal(false);
+  };
+
+  const handleTemplateChange = (e) => {
+    const newId = parseInt(e.target.value);
+    const updatedInvoice = { ...invoice, templateId: newId };
+    setInvoice(updatedInvoice);
+
+    // Save to localStorage
+    const storedInvoices = localStorage.getItem('invoices');
+    if (storedInvoices) {
+      const invoices = JSON.parse(storedInvoices);
+      const updatedInvoices = invoices.map(inv =>
+        inv.id === invoice.id ? { ...inv, templateId: newId } : inv
+      );
+      localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
+    }
   };
 
   const handlePrint = () => {
     const printContent = document.getElementById('printable-invoice');
     const originalContent = document.body.innerHTML;
-    
+
     document.body.innerHTML = printContent.innerHTML;
     window.print();
     document.body.innerHTML = originalContent;
@@ -270,7 +371,7 @@ useEffect(() => {
           <FileText size={48} className="text-muted mb-3" />
           <h4 className="mb-2">Invoice Not Found</h4>
           <p className="text-muted mb-4">The invoice you're looking for doesn't exist.</p>
-          <button 
+          <button
             className="btn btn-primary"
             onClick={() => window.location.href = '/invoices/list'}
           >
@@ -286,6 +387,19 @@ useEffect(() => {
 
   return (
     <>
+      <style>{`
+        .text-primary { color: #000 !important; }
+        .btn-primary { background-color: #000 !important; border-color: #000 !important; color: #fff !important; }
+        .btn-primary:hover { background-color: #333 !important; border-color: #333 !important; }
+        .btn-outline-primary { color: #000 !important; border-color: #000 !important; }
+        .btn-outline-primary:hover { background-color: #000 !important; color: #fff !important; }
+        .btn-outline-info { color: #000 !important; border-color: #000 !important; }
+        .btn-outline-info:hover { background-color: #000 !important; color: #fff !important; }
+        .bg-primary { background-color: #000 !important; }
+        .badge.bg-success { background-color: #000 !important; color: #fff !important; }
+        .badge.bg-primary { background-color: #444 !important; }
+        .table-dark { background-color: #000 !important; border-color: #000 !important; }
+      `}</style>
       <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
         rel="stylesheet"
@@ -296,7 +410,7 @@ useEffect(() => {
           {/* Header */}
           <div className="d-flex justify-content-between align-items-center mb-4">
             <div className="d-flex align-items-center gap-3">
-              <button 
+              <button
                 className="btn btn-outline-secondary"
                 onClick={() => window.location.href = '/invoices/list'}
               >
@@ -305,7 +419,7 @@ useEffect(() => {
               <div>
                 <h1 className="h3 fw-bold mb-0">Invoice Details</h1>
                 <p className="text-muted mb-0 small">
-                  Invoice: <span className="fw-semibold">{invoice.id}</span> | 
+                  Invoice: <span className="fw-semibold">{invoice.id}</span> |
                   Customer: <span className="fw-semibold">{invoice.customer.name}</span>
                 </p>
               </div>
@@ -317,7 +431,7 @@ useEffect(() => {
               <button className="btn btn-outline-primary" onClick={downloadInvoicePDF}>
                 <Download size={16} className="me-2" />Download PDF
               </button>
-              <button 
+              <button
                 className="btn btn-primary"
                 onClick={() => window.location.href = `/invoices/create?id=${invoice.id}`}
               >
@@ -331,279 +445,62 @@ useEffect(() => {
             <div className="col-lg-8">
               {/* Invoice Preview Card */}
               <div className="card border-0 shadow-sm mb-4" id="printable-invoice">
-                <div className="card-body p-4 p-md-5">
-                  {/* Invoice Header */}
-                  <div className="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
-                    <div>
-                      <div className="d-flex align-items-center gap-3 mb-3">
-                        <img
-                          src="https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png"
-                          alt="Company Logo"
-                          style={{ width: '60px', height: 'auto' }}
-                        />
-                        <div>
-                          <h2 className="h4 fw-bold mb-0">Mighty Media Tech</h2>
-                          <p className="text-muted small mb-0">Professional Invoice Management</p>
+                <div className="card-body p-0"> {/* Remove default padding for template design */}
+                  {invoice.templateId && userTemplates.find(t => t.id === invoice.templateId) ? (
+                    <div className="p-5 text-center bg-white" style={{ minHeight: '600px' }}>
+                      <div className="py-5">
+                        <FileText size={64} className="text-primary opacity-25 mb-4" />
+                        <h3 className="fw-bold">{userTemplates.find(t => t.id === invoice.templateId).name}</h3>
+                        <p className="text-muted">User Uploaded Custom Template</p>
+                        <div className="alert alert-info d-inline-block mt-4 rounded-4">
+                          <small>This is a custom design uploaded by the user. Full dynamic rendering is active in the production engine.</small>
                         </div>
-                      </div>
-                      
-                      <div className="mt-3">
-                        <div className="d-flex align-items-center gap-2 mb-1">
-                          <MapPin size={14} className="text-muted" />
-                          <span className="small">123 Business Street, City, State 12345</span>
-                        </div>
-                        <div className="d-flex align-items-center gap-2 mb-1">
-                          <Phone size={14} className="text-muted" />
-                          <span className="small">+1 234 567 890</span>
-                        </div>
-                        <div className="d-flex align-items-center gap-2">
-                          <Mail size={14} className="text-muted" />
-                          <span className="small">contact@mmt.com</span>
+                        <div className="mt-5 text-start border rounded-4 p-4 mx-auto" style={{ maxWidth: '500px' }}>
+                          <h6 className="fw-bold border-bottom pb-2 mb-3">Invoice Summary</h6>
+                          <p className="mb-1"><strong>To:</strong> {invoice.customer.name}</p>
+                          <p className="mb-1"><strong>Amount:</strong> ${invoice.amount.toFixed(2)}</p>
+                          <p className="mb-0"><strong>Status:</strong> {invoice.status.toUpperCase()}</p>
                         </div>
                       </div>
                     </div>
-                    
-                    <div className="text-end">
-                      <h1 className="h2 fw-bold text-primary mb-3">INVOICE</h1>
-                      <div className="mb-2">
-                        <span className="text-muted small">Invoice No:</span>
-                        <p className="fw-bold mb-0">{invoice.id}</p>
-                      </div>
-                      <div className="mb-2">
-                        <span className="text-muted small">Date Issued:</span>
-                        <p className="mb-0">{invoice.createdOn}</p>
-                      </div>
-                      {invoice.dueDate && (
-                        <div className="mb-2">
-                          <span className="text-muted small">Due Date:</span>
-                          <p className="mb-0 fw-semibold">{invoice.dueDate}</p>
-                        </div>
-                      )}
-                      <div className="mt-3">
-                        {getStatusBadge(invoice.status)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Customer & Payment Info */}
-                  <div className="row mb-4">
-                    <div className="col-md-6">
-                      <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
-                        <User size={16} /> Bill To:
-                      </h6>
-                      <div className="bg-light rounded p-3">
-                        <div className="d-flex align-items-start gap-3 mb-2">
-                          <img
-                            src={invoice.customer.avatar}
-                            alt={invoice.customer.name}
-                            className="rounded-circle"
-                            width="48"
-                            height="48"
-                            onError={(e) => {
-                              e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(invoice.customer.name)}&background=0D8ABC&color=fff`;
-                            }}
-                          />
-                          <div>
-                            <p className="fw-bold mb-1">{invoice.customer.name}</p>
-                            <p className="text-muted small mb-1">Customer</p>
-                          </div>
-                        </div>
-                        <div className="small text-muted">
-                          <div className="d-flex align-items-center gap-2 mb-1">
-                            <Mail size={12} />
-                            <span>{invoice.customer.email || 'customer@email.com'}</span>
-                          </div>
-                          <div className="d-flex align-items-center gap-2">
-                            <Phone size={12} />
-                            <span>{invoice.customer.phone || '+1 234 567 890'}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="col-md-6">
-                      <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
-                        <CreditCard size={16} /> Payment Details:
-                      </h6>
-                      <div className="bg-light rounded p-3">
-                        <div className="d-flex justify-content-between mb-2">
-                          <span className="text-muted small">Payment Mode:</span>
-                          <span className="fw-semibold">{invoice.paymentMode}</span>
-                        </div>
-                        <div className="d-flex justify-content-between mb-2">
-                          <span className="text-muted small">Currency:</span>
-                          <span className="fw-semibold">{invoice.currency || 'USD'}</span>
-                        </div>
-                        {invoice.referenceNumber && (
-                          <div className="d-flex justify-content-between">
-                            <span className="text-muted small">Reference No:</span>
-                            <span className="fw-semibold">{invoice.referenceNumber}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Items Table */}
-                  <div className="table-responsive mb-4">
-                    <table className="table table-bordered">
-                      <thead className="table-dark">
-                        <tr>
-                          <th style={{ width: '40%' }}>Product / Service</th>
-                          <th className="text-center" style={{ width: '10%' }}>Qty</th>
-                          <th className="text-center" style={{ width: '10%' }}>Unit</th>
-                          <th className="text-end" style={{ width: '15%' }}>Rate</th>
-                          <th className="text-end" style={{ width: '10%' }}>Tax %</th>
-                          <th className="text-end" style={{ width: '15%' }}>Amount</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {invoice.items && invoice.items.length > 0 ? (
-                          invoice.items.map((item, index) => (
-                            <tr key={index}>
-                              <td>
-                                <div>
-                                  <p className="fw-semibold mb-1">{item.product}</p>
-                                  {item.description && (
-                                    <p className="text-muted small mb-0">{item.description}</p>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="text-center">{item.quantity}</td>
-                              <td className="text-center">{item.unit || 'Pcs'}</td>
-                              <td className="text-end">${item.rate.toFixed(2)}</td>
-                              <td className="text-end">{item.tax || 0}%</td>
-                              <td className="text-end fw-semibold">${item.amount.toFixed(2)}</td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan="6" className="text-center text-muted py-4">
-                              No items found
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Additional Charges */}
-                  {invoice.additionalCharges && invoice.additionalCharges.length > 0 && (
-                    <div className="mb-4">
-                      <h6 className="fw-bold mb-3">Additional Charges</h6>
-                      <div className="bg-light rounded p-3">
-                        {invoice.additionalCharges.map((charge, index) => (
-                          <div key={index} className="d-flex justify-content-between mb-2">
-                            <span>{charge.name}:</span>
-                            <span className="fw-semibold">${charge.amount.toFixed(2)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                  ) : (
+                    TemplateRegistry.render(invoice.templateId || 3, { invoice, totals })
                   )}
-
-                  {/* Totals */}
-                  <div className="row justify-content-end">
-                    <div className="col-md-6">
-                      <div className="bg-light rounded p-4">
-                        <div className="d-flex justify-content-between mb-2">
-                          <span className="text-muted">Subtotal:</span>
-                          <span className="fw-semibold">${totals.subtotal.toFixed(2)}</span>
-                        </div>
-                        
-                        {totals.tax > 0 && (
-                          <div className="d-flex justify-content-between mb-2">
-                            <span className="text-muted">Tax:</span>
-                            <span className="fw-semibold">${totals.tax.toFixed(2)}</span>
-                          </div>
-                        )}
-                        
-                        {totals.discount > 0 && (
-                          <div className="d-flex justify-content-between mb-2">
-                            <span className="text-muted">Discount:</span>
-                            <span className="fw-semibold text-danger">-${totals.discount.toFixed(2)}</span>
-                          </div>
-                        )}
-                        
-                        {invoice.globalDiscount > 0 && (
-                          <div className="d-flex justify-content-between mb-2">
-                            <span className="text-muted">Global Discount ({invoice.globalDiscount}%):</span>
-                            <span className="fw-semibold text-danger">
-                              -${((totals.subtotal * invoice.globalDiscount) / 100).toFixed(2)}
-                            </span>
-                          </div>
-                        )}
-                        
-                        <div className="d-flex justify-content-between pt-3 border-top">
-                          <span className="h5 fw-bold">Total:</span>
-                          <span className="h5 fw-bold text-primary">${invoice.amount.toFixed(2)}</span>
-                        </div>
-                        
-                        {invoice.paid > 0 && (
-                          <div className="d-flex justify-content-between mt-3 pt-2 border-top">
-                            <span className="text-success fw-semibold">Amount Paid:</span>
-                            <span className="text-success fw-semibold">${invoice.paid.toFixed(2)}</span>
-                          </div>
-                        )}
-                        
-                        {balanceDue > 0 && (
-                          <div className="d-flex justify-content-between mt-2">
-                            <span className="text-danger fw-semibold">Balance Due:</span>
-                            <span className="text-danger fw-semibold">${balanceDue.toFixed(2)}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Notes & Terms */}
-                  <div className="row mt-5">
-                    {(invoice.notes || invoice.terms) && (
-                      <div className="col-md-6">
-                        {invoice.notes && (
-                          <div className="mb-4">
-                            <h6 className="fw-bold mb-2 d-flex align-items-center gap-2">
-                              <FileText size={16} /> Notes:
-                            </h6>
-                            <div className="bg-light rounded p-3">
-                              <p className="mb-0 small">{invoice.notes}</p>
-                            </div>
-                          </div>
-                        )}
-                        
-                        {invoice.terms && (
-                          <div>
-                            <h6 className="fw-bold mb-2">Terms & Conditions:</h6>
-                            <div className="bg-light rounded p-3">
-                              <p className="mb-0 small">{invoice.terms}</p>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    
-                    <div className={`${invoice.notes || invoice.terms ? 'col-md-6' : 'col-md-12'}`}>
-                      <div className="bg-light rounded p-4 text-center">
-                        <div className="mb-3">
-                          <p className="fw-bold mb-1">Authorized Signature</p>
-                          <p className="text-muted small mb-3">{invoice.signatureName || 'Not Specified'}</p>
-                          <div className="border-bottom pb-3 mb-3" style={{ minHeight: '60px' }}>
-                            {/* Signature line */}
-                          </div>
-                        </div>
-                        <p className="text-muted small mb-0">
-                          Thank you for your business!<br />
-                          Please make payment within 30 days of invoice date.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
 
             {/* Sidebar - Right Column */}
             <div className="col-lg-4">
+              {/* Template Selection Dropdown */}
+              <div className="card border-0 shadow-sm mb-4">
+                <div className="card-body">
+                  <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                    <Palette size={18} className="text-secondary" />
+                    Switch Template
+                  </h6>
+                  <select
+                    className="form-select shadow-sm border-dark border-opacity-25"
+                    value={invoice.templateId || 3}
+                    onChange={handleTemplateChange}
+                  >
+                    <optgroup label="Default Templates">
+                      {TemplateRegistry.getTemplates().map(tmpl => (
+                        <option key={tmpl.id} value={tmpl.id}>{tmpl.name}</option>
+                      ))}
+                    </optgroup>
+                    {userTemplates.length > 0 && (
+                      <optgroup label="Your Uploaded Designs">
+                        {userTemplates.map(tmpl => (
+                          <option key={tmpl.id} value={tmpl.id}>{tmpl.name}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+                  <p className="small text-muted mt-2 mb-0 italic">* Changes design instantly</p>
+                </div>
+              </div>
+
               {/* Status Card */}
               <div className="card border-0 shadow-sm mb-4">
                 <div className="card-body">
@@ -611,7 +508,7 @@ useEffect(() => {
                   <div className="mb-3">
                     {getStatusBadge(invoice.status)}
                   </div>
-                  
+
                   <div className="small">
                     <div className="d-flex justify-content-between mb-2">
                       <span className="text-muted">Invoice ID:</span>
@@ -640,7 +537,7 @@ useEffect(() => {
                 <div className="card-body">
                   <h6 className="fw-bold mb-3">Quick Actions</h6>
                   <div className="d-grid gap-2">
-                    <button 
+                    <button
                       className="btn btn-outline-primary"
                       onClick={() => window.location.href = `/invoices/create?id=${invoice.id}`}
                     >
@@ -652,10 +549,72 @@ useEffect(() => {
                     <button className="btn btn-outline-secondary" onClick={handlePrint}>
                       <Printer size={16} className="me-2" /> Print Invoice
                     </button>
-                    <button className="btn btn-outline-info">
+                    <button
+                      className="btn btn-outline-info"
+                      onClick={() => {
+                        if (!invoice) return;
+                        let customerEmail = invoice.customer?.email || '';
+                        if (!customerEmail.trim()) {
+                          customerEmail = prompt("Please enter customer's email address:", "mmt.ranaabuhurairah@gmail.com");
+                          if (!customerEmail || !customerEmail.includes('@')) {
+                            alert("Valid email is required.");
+                            return;
+                          }
+                        }
+
+                        alert("Generating PDF and sending email...");
+
+                        const doc = new jsPDF();
+                        // Professional Monochrome PDF
+                        doc.setFontSize(22);
+                        doc.text('INVOICE', 14, 25);
+                        doc.setFontSize(10);
+                        doc.text('Mighty Media Tech', 14, 35);
+                        doc.text(`Invoice ID: ${invoice.id}`, 150, 35);
+
+                        if (invoice.items && invoice.items.length > 0) {
+                          autoTable(doc, {
+                            startY: 50,
+                            head: [['Product', 'Qty', 'Rate', 'Amount']],
+                            body: invoice.items.map(item => [item.product, item.quantity, `$${item.rate}`, `$${item.amount.toFixed(2)}`]),
+                            headStyles: { fillColor: [0, 0, 0] }
+                          });
+                        }
+
+                        const pdfBase64 = doc.output('datauristring');
+
+                        const templateParams = {
+                          to_email: customerEmail,
+                          customer_name: invoice.customer.name,
+                          invoice_number: invoice.id,
+                          invoice_date: invoice.createdOn,
+                          status: invoice.status.toUpperCase(),
+                          total_amount: `$${invoice.amount.toFixed(2)}`,
+                          subtotal: `$${invoice.subtotal.toFixed(2)}`,
+                          bank_details: invoice.bankAccount || 'Check invoice for bank details',
+                          content: pdfBase64
+                        };
+
+                        emailjs.send(
+                          'service_gag1ctb',
+                          'template_yrqpb8e',
+                          templateParams,
+                          '0gbdurGip-DiD6r3t'
+                        ).then(() => {
+                          alert(`Invoice sent to ${customerEmail}!`);
+                        }).catch(err => {
+                          console.error(err);
+                          alert("Failed to send email.");
+                        });
+                      }}
+                    >
                       <Send size={16} className="me-2" /> Send via Email
                     </button>
-                    <button className="btn btn-outline-success">
+                    <button
+                      className="btn btn-outline-success"
+                      onClick={handleRecordPayment}
+                      disabled={invoice.status === 'paid' || invoice.status === 'cancelled'}
+                    >
                       <DollarSign size={16} className="me-2" /> Record Payment
                     </button>
                   </div>
@@ -688,7 +647,7 @@ useEffect(() => {
                       </div>
                     )}
                   </div>
-                  
+
                   {balanceDue > 0 && (
                     <div className="alert alert-warning small mb-0">
                       <div className="d-flex align-items-center gap-2">
@@ -699,10 +658,40 @@ useEffect(() => {
                   )}
                 </div>
               </div>
+
+              {/* Payment History */}
+              {invoice.payments && invoice.payments.length > 0 && (
+                <div className="card border-0 shadow-sm mt-4">
+                  <div className="card-body">
+                    <h6 className="fw-bold mb-3">Payment History</h6>
+                    <div className="d-flex flex-column gap-3">
+                      {invoice.payments.map((p, idx) => (
+                        <div key={idx} className="border-bottom pb-2">
+                          <div className="d-flex justify-content-between align-items-center mb-1">
+                            <span className="fw-bold text-success">${parseFloat(p.amount).toFixed(2)}</span>
+                            <span className="badge bg-light text-dark border">{p.method}</span>
+                          </div>
+                          <div className="small text-muted d-flex justify-content-between">
+                            <span>{p.dateRecorded && p.dateRecorded.split('T')[0]}</span>
+                            <span>{p.reference ? `#${p.reference}` : ''}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      </div>
+        </div >
+      </div >
+
+      <RecordPaymentModal
+        invoice={invoice}
+        show={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        onSave={handleSavePayment}
+      />
 
       <style>{`
         @media print {

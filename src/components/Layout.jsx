@@ -16,6 +16,7 @@ import CompanyList from '../pages/companycrud/CompanyList';
 import CustomerCRUD from '../pages/customercrud/CustomerCRUD';
 import CompanyCRUD from '../pages/companycrud/CompanyCRUD';
 import CustomerList from '../pages/customercrud/CustomerList';
+import CustomerForm from '../pages/customercrud/CustomerForm';
 
 function Layout() {
   const [expanded, setExpanded] = useState(false);
@@ -41,15 +42,16 @@ function Layout() {
           <Route path="/invoices/templates" element={<InvoiceTemplates />} />
           <Route path="/invoices/template/:id" element={<InvoiceDetailTemplate />} />
           <Route path="/invoices/recurring" element={<RecurringInvoices />} />
-          <Route path="/invoices/view/:id" element={<InvoiceView />} />
+          <Route path="/invoices/view" element={<InvoiceView />} />
 
           {/* Company Routes */}
-          <Route path="/company/crud" element={<CompanyCRUD/>} />
-          <Route path="/company/list" element={<CompanyList/>} />
+          <Route path="/company/crud" element={<CompanyCRUD />} />
+          <Route path="/company/list" element={<CompanyList />} />
           {/* Customer Routes */}
-          <Route path="/customer/crud" element={<CustomerCRUD/>} />
-          <Route path="/customer/list" element={<CustomerList/>} />
-        
+          <Route path="/customer/crud" element={<CustomerCRUD initialView="add" />} />
+          <Route path="/customer/add" element={<CustomerForm initialView="add" />} />
+          <Route path="/customer/list" element={<CustomerCRUD initialView="list" />} />
+
         </Routes>
       </div>
     </div>

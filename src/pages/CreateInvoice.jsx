@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Palette, Settings, Edit2 } from 'lucide-react';
+import TemplateRegistry from '../components/TemplateRegistry';
 
 const InvoiceManagement = () => {
   // Check if we're in edit mode
@@ -9,8 +10,8 @@ const InvoiceManagement = () => {
 
   // Form state
   const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [referenceNumber, setReferenceNumber] = useState('1254569');
-  const [invoiceDate, setInvoiceDate] = useState('2025-03-25');
+  const [referenceNumber, setReferenceNumber] = useState('');
+  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState('');
   const [showDueDate, setShowDueDate] = useState(false);
   const [status, setStatus] = useState('draft');
@@ -18,25 +19,17 @@ const InvoiceManagement = () => {
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState(''); // ← نیا فیلڈ: customer email
   const [currency, setCurrency] = useState('USD');
-  const [signatureName, setSignatureName] = useState('Adrian');
+  const [signatureName, setSignatureName] = useState('');
+  const [signatureUrl, setSignatureUrl] = useState(''); // New state for signature image
   const [notes, setNotes] = useState('');
   const [terms, setTerms] = useState('');
   const [bankAccount, setBankAccount] = useState('');
-  
+  const [templateId, setTemplateId] = useState(3); // Default template ID
+
   // Items & calculations
   const [items, setItems] = useState([
     {
       id: 1,
-      product: "Nike Jordon",
-      quantity: 1,
-      unit: "Pcs",
-      rate: 1360,
-      discount: 0,
-      tax: 18,
-      amount: 1360
-    },
-    {
-      id: 2,
       product: "Enter Product Name",
       quantity: 0,
       unit: "Unit",
@@ -46,7 +39,7 @@ const InvoiceManagement = () => {
       amount: 0
     }
   ]);
-  
+
   // Settings
   const [customers, setCustomers] = useState([]);
   const [recurring, setRecurring] = useState(false);
@@ -57,31 +50,22 @@ const InvoiceManagement = () => {
   const [globalDiscount, setGlobalDiscount] = useState(0);
   const [additionalCharges, setAdditionalCharges] = useState([]);
   const [activeTab, setActiveTab] = useState('notes');
-  
-  // UI state
+
+  // Company Selection State
+  const [companies, setCompanies] = useState([]);
+  const [selectedCompany, setSelectedCompany] = useState(null);
+  const [companyLogo, setCompanyLogo] = useState('https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png');
+  const [availableBankAccounts, setAvailableBankAccounts] = useState([]);
+  const [availableSignatures, setAvailableSignatures] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   const [selectedProduct, setSelectedProduct] = useState('');
 
   // Constants
-  const PRODUCTS = [
-    { name: "Apple iPhone 15", rate: 999, tax: 8.5, unit: "Pcs" },
-    { name: "Dell XPS 13 9310", rate: 1299, tax: 8.5, unit: "Pcs" },
-    { name: "Bose QuietComfort 45", rate: 329, tax: 8.5, unit: "Pcs" },
-    { name: "Nike Dri-FIT T-shirt", rate: 45, tax: 8.5, unit: "Pcs" },
-    { name: "Adidas Ultraboost", rate: 180, tax: 8.5, unit: "Pair" }
-  ];
-
-  
-  const BANK_ACCOUNTS = [
-    "Andrew - 5225655545555454 (Swiss Bank)",
-    "Mark Salween - 4654145644566 (International Bank)",
-    "Sophia Martinez - 7890123456789012 (Global Finance)",
-    "David Chen - 2345678901234567 (National Bank)",
-    "Emily Johnson - 3456789012345678 (Community Credit Union)"
-  ];
-  const BILLERS = ["Kanakku", "MMT", "Admin", "Your Company Name"];
-  const SIGNATURES = ["Adrian", "Emily Clark", "John Carter", "Michael Johnson", "Olivia Harris"];
+  const PRODUCTS = [];
+  const BANK_ACCOUNTS = [];
+  const BILLERS = [];
+  const SIGNATURES = [];
 
   useEffect(() => {
     if (isEditMode) {
@@ -113,12 +97,12 @@ const InvoiceManagement = () => {
         setInvoiceNumber(invoiceToEdit.id);
         setReferenceNumber(invoiceToEdit.referenceNumber || '');
         setInvoiceDate(convertDateToInput(invoiceToEdit.createdOn) || '2025-03-25');
-        
+
         if (invoiceToEdit.dueDate) {
           setDueDate(convertDateToInput(invoiceToEdit.dueDate));
           setShowDueDate(true);
         }
-        
+
         setStatus(invoiceToEdit.status || 'draft');
         setBilledBy(invoiceToEdit.billedBy || '');
         setCustomerName(invoiceToEdit.customer?.name || '');
@@ -128,7 +112,7 @@ const InvoiceManagement = () => {
         setNotes(invoiceToEdit.notes || '');
         setTerms(invoiceToEdit.terms || '');
         setBankAccount(invoiceToEdit.bankAccount || '');
-        
+
         // Load items
         if (invoiceToEdit.items && invoiceToEdit.items.length > 0) {
           setItems(invoiceToEdit.items.map(item => ({
@@ -136,12 +120,12 @@ const InvoiceManagement = () => {
             id: item.id || Date.now() + Math.random()
           })));
         }
-        
+
         // Load additional charges
         if (invoiceToEdit.additionalCharges && invoiceToEdit.additionalCharges.length > 0) {
           setAdditionalCharges(invoiceToEdit.additionalCharges);
         }
-        
+
         setGlobalDiscount(invoiceToEdit.globalDiscount || 0);
         setRecurring(invoiceToEdit.recurring || false);
         setRecurringFrequency(invoiceToEdit.recurringFrequency || 'monthly');
@@ -152,13 +136,26 @@ const InvoiceManagement = () => {
       const storedInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
       const nextNumber = storedInvoices.length + 1;
       setInvoiceNumber(`INV${String(nextNumber).padStart(5, '0')}`);
+
+      // Load selected template from localStorage if exists
+      const selectedTemplateStr = localStorage.getItem('selectedTemplateForInvoice');
+      if (selectedTemplateStr) {
+        try {
+          const selectedTemplate = JSON.parse(selectedTemplateStr);
+          if (selectedTemplate.id) {
+            setTemplateId(selectedTemplate.id);
+          }
+        } catch (err) {
+          console.error("Error loading selected template:", err);
+        }
+      }
     }
   }, [isEditMode, editInvoiceId]);
 
   // Memoized totals calculation
   const totals = useMemo(() => {
     const subtotal = items.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
-    const additionalTotal = additionalCharges.reduce((sum, charge) => 
+    const additionalTotal = additionalCharges.reduce((sum, charge) =>
       sum + (parseFloat(charge.amount) || 0), 0
     );
     const beforeDiscount = subtotal + additionalTotal;
@@ -166,7 +163,7 @@ const InvoiceManagement = () => {
     const afterDiscount = beforeDiscount - discountAmount;
     const finalTotal = roundOff ? Math.round(afterDiscount) : afterDiscount;
     const roundOffAmount = finalTotal - afterDiscount;
-    
+
     return {
       subtotal,
       additionalTotal,
@@ -179,35 +176,35 @@ const InvoiceManagement = () => {
   // Number to words (optimized)
   const numberToWords = useCallback((num) => {
     if (num === 0) return 'Zero Dollars';
-    
+
     const belowTwenty = [
       '', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
       'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen',
       'Seventeen', 'Eighteen', 'Nineteen'
     ];
     const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-    
+
     const convertChunk = (n) => {
       if (n < 20) return belowTwenty[n];
       if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 ? ' ' + belowTwenty[n % 10] : '');
       if (n < 1000) return belowTwenty[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' + convertChunk(n % 100) : '');
       return '';
     };
-    
+
     let result = '';
     const thousand = Math.floor(num / 1000);
     const remainder = num % 1000;
-    
+
     if (thousand > 0) result += convertChunk(thousand) + ' Thousand ';
     if (remainder > 0) result += convertChunk(remainder);
-    
+
     return result.trim() + ' Dollars';
   }, []);
 
   // Validation (customerEmail بھی چیک کرو)
   const validateForm = useCallback(() => {
     const newErrors = {};
-    
+
     if (!customerName.trim()) newErrors.customerName = 'Customer name is required';
     if (!customerEmail.trim()) newErrors.customerEmail = 'Customer email is required'; // ← نیا validation
     if (!billedBy.trim()) newErrors.billedBy = 'Billed by is required';
@@ -215,7 +212,7 @@ const InvoiceManagement = () => {
     if (items.length === 1 && items[0].product === 'Enter Product Name' && items[0].quantity === 0) {
       newErrors.items = 'Add at least one valid item';
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, [customerName, customerEmail, billedBy, status, items]);
@@ -224,13 +221,63 @@ const InvoiceManagement = () => {
 
 
   useEffect(() => {
-  const storedCustomers = JSON.parse(localStorage.getItem('customers') || '[]');
-  setCustomers(storedCustomers);
-}, []);
+    const storedCustomers = JSON.parse(localStorage.getItem('customers') || '[]');
+    setCustomers(storedCustomers);
+
+    const storedCompanies = JSON.parse(localStorage.getItem('companies') || '[]');
+    setCompanies(storedCompanies);
+  }, []);
+
+  const handleCompanySelect = (companyId) => {
+    // Convert to number for comparison since established IDs are numbers
+    const id = Number(companyId);
+    const company = companies.find(c => c.id === id);
+    setSelectedCompany(company);
+
+    if (company) {
+      // Set Logo
+      if (company.logo) setCompanyLogo(company.logo);
+
+      // Set Billed By (Company Name)
+      setBilledBy(company.companyName);
+
+      // Setup Bank Accounts
+      if (company.bankAccounts && company.bankAccounts.length > 0) {
+        setAvailableBankAccounts(company.bankAccounts);
+        // Default to first one formatted as string for the Invoice View to display
+        const acc = company.bankAccounts[0];
+        setBankAccount(`${acc.bankName} - ${acc.accountNumber}`);
+      } else {
+        setAvailableBankAccounts([]);
+        setBankAccount('');
+      }
+
+      // Setup Signatures
+      if (company.signatures && company.signatures.some(s => s.url)) {
+        const validSigs = company.signatures.filter(s => s.url);
+        setAvailableSignatures(validSigs);
+        if (validSigs.length > 0) {
+          setSignatureName(validSigs[0].label || 'Authorized Signature');
+          setSignatureUrl(validSigs[0].url); // Set default URL
+        }
+      } else {
+        setAvailableSignatures([]);
+        setSignatureName('');
+        setSignatureUrl('');
+      }
+    } else {
+      // Reset if cleared
+      setCompanyLogo('https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png');
+      setAvailableBankAccounts([]);
+      setAvailableSignatures([]);
+      setSignatureUrl('');
+    }
+  };
+
   // Handle submit (customer.email بھی سیو کرو)
   const handleSubmit = useCallback(async () => {
     if (!validateForm()) return;
-    
+
     setIsSubmitting(true);
     try {
       const invoiceData = {
@@ -260,17 +307,18 @@ const InvoiceManagement = () => {
         terms,
         bankAccount,
         signatureName,
-        recurring,
+        signatureUrl, // Save signature URL
         recurringFrequency,
         recurringInterval,
+        templateId, // Save the selected template ID
         createdAt: new Date().toISOString()
       };
 
       const storedInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
-      
+
       if (isEditMode) {
         // Update existing invoice
-        const updatedInvoices = storedInvoices.map(inv => 
+        const updatedInvoices = storedInvoices.map(inv =>
           inv.id === editInvoiceId ? invoiceData : inv
         );
         localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
@@ -281,22 +329,22 @@ const InvoiceManagement = () => {
         localStorage.setItem('invoices', JSON.stringify(storedInvoices));
         alert(`Invoice ${invoiceNumber} created successfully!`);
       }
-      
+
       // Redirect back to list
       setTimeout(() => {
         window.location.href = '/invoices/list';
       }, 500);
-      
+
     } catch (error) {
       console.error('Error saving invoice:', error);
       alert('Error saving invoice. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
-  }, [invoiceNumber, customerName, customerEmail, billedBy, status, invoiceDate, dueDate, showDueDate, 
-      referenceNumber, currency, items, additionalCharges, globalDiscount, notes, terms, 
-      bankAccount, signatureName, recurring, recurringFrequency, recurringInterval, 
-      totals.finalTotal, validateForm, isEditMode, editInvoiceId]);
+  }, [invoiceNumber, customerName, customerEmail, billedBy, status, invoiceDate, dueDate, showDueDate,
+    referenceNumber, currency, items, additionalCharges, globalDiscount, notes, terms,
+    bankAccount, signatureName, signatureUrl, recurring, recurringFrequency, recurringInterval,
+    totals.finalTotal, validateForm, isEditMode, editInvoiceId]);
 
   // Items management
   const addNewRow = useCallback(() => {
@@ -321,18 +369,18 @@ const InvoiceManagement = () => {
     setItems(prev => prev.map(item => {
       if (item.id === id) {
         const updated = { ...item, [field]: value };
-        
+
         const quantity = parseFloat(field === 'quantity' ? value : updated.quantity) || 0;
         const rate = parseFloat(field === 'rate' ? value : updated.rate) || 0;
         const discount = parseFloat(field === 'discount' ? value : updated.discount) || 0;
         const tax = parseFloat(field === 'tax' ? value : updated.tax) || 0;
-        
+
         let baseAmount = quantity * rate;
         const discountAmount = (baseAmount * discount) / 100;
         baseAmount -= discountAmount;
         const taxAmount = enableTax ? (baseAmount * tax) / 100 : 0;
         updated.amount = baseAmount + taxAmount;
-        
+
         return updated;
       }
       return item;
@@ -361,7 +409,7 @@ const InvoiceManagement = () => {
   }, []);
 
   const updateAdditionalCharge = useCallback((id, field, value) => {
-    setAdditionalCharges(prev => prev.map(charge => 
+    setAdditionalCharges(prev => prev.map(charge =>
       charge.id === id ? { ...charge, [field]: value } : charge
     ));
   }, []);
@@ -381,10 +429,24 @@ const InvoiceManagement = () => {
         .form-error { border-color: #dc3545 !important; }
         .fade-in { animation: fadeIn 0.3s ease-in; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        /* Monochrome Theme Overrides */
+        :root {
+          --primary-color: #000000;
+          --secondary-color: #333333;
+        }
+        .text-primary { color: #000 !important; }
+        .btn-primary { background-color: #000 !important; border-color: #000 !important; color: #fff !important; }
+        .btn-primary:hover { background-color: #333 !important; border-color: #333 !important; }
+        .btn-outline-primary { color: #000 !important; border-color: #000 !important; }
+        .btn-outline-primary:hover { background-color: #000 !important; color: #fff !important; }
+        .bg-primary { background-color: #000 !important; }
+        .bg-primary.bg-opacity-10 { background-color: rgba(0, 0, 0, 0.05) !important; }
+        .form-check-input:checked { background-color: #000 !important; border-color: #000 !important; }
       `}</style>
-      
+
       <div className="d-flex align-items-center gap-3 mb-4">
-        <button 
+        <button
           className="btn btn-outline-secondary btn-sm"
           onClick={() => window.location.href = '/invoices'}
         >
@@ -394,13 +456,14 @@ const InvoiceManagement = () => {
           {isEditMode ? `Edit Invoice - ${invoiceNumber}` : 'Create New Invoice'}
         </h1>
       </div>
-      
+
       <div className="fade-in">
         {/* Header Section */}
         <div className="border-bottom mb-4 pb-3 bg-white p-3 rounded shadow-sm">
           <div className="row justify-content-between">
             <div className="col-xl-5 col-lg-7">
               <div className="row gx-3">
+
                 <div className="col-md-6">
                   <div className="mb-3">
                     <label className="form-label fw-semibold">Invoice Number</label>
@@ -486,8 +549,8 @@ const InvoiceManagement = () => {
                     </div>
                     {recurring && (
                       <div className="d-flex align-items-center gap-2" style={{ width: '200px' }}>
-                        <select 
-                          className="form-select form-select-sm" 
+                        <select
+                          className="form-select form-select-sm"
                           value={recurringFrequency}
                           onChange={(e) => setRecurringFrequency(e.target.value)}
                         >
@@ -495,8 +558,8 @@ const InvoiceManagement = () => {
                           <option value="monthly">Monthly</option>
                           <option value="yearly">Yearly</option>
                         </select>
-                        <select 
-                          className="form-select form-select-sm" 
+                        <select
+                          className="form-select form-select-sm"
                           value={recurringInterval}
                           onChange={(e) => setRecurringInterval(e.target.value)}
                           style={{ width: '80px' }}
@@ -513,17 +576,20 @@ const InvoiceManagement = () => {
                 </div>
               </div>
             </div>
-            
+
             <div className="col-xl-4 col-lg-5">
               <div className="row">
                 <div className="col-lg-12 mb-3">
                   <div className="border border-dashed bg-light rounded text-center p-3">
                     <img
-                      src="https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png"
+                      src={companyLogo}
                       alt="Company Logo"
                       style={{ maxHeight: '80px', width: 'auto' }}
+                      onError={(e) => e.target.src = 'https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png'}
                     />
-                    <p className="text-muted small mt-2 mb-0">Your Company Logo</p>
+                    <p className="text-muted small mt-2 mb-0">
+                      {selectedCompany ? selectedCompany.businessName : 'Your Company Logo'}
+                    </p>
                   </div>
                 </div>
                 <div className="col-lg-12">
@@ -598,18 +664,24 @@ const InvoiceManagement = () => {
                   <h6 className="mb-3 fw-bold">Bill From</h6>
                   <div className="mb-3">
                     <label className="form-label fw-semibold">
-                      Billed By <span className="text-danger">*</span>
+                      Select Company <span className="text-danger">*</span>
                     </label>
                     <select
                       className={`form-select ${errors.billedBy ? 'form-error' : ''}`}
-                      value={billedBy}
-                      onChange={(e) => setBilledBy(e.target.value)}
+                      value={selectedCompany ? selectedCompany.id : ''}
+                      onChange={(e) => handleCompanySelect(e.target.value)}
                     >
-                      <option value="">Select Biller</option>
-                      {BILLERS.map(biller => (
-                        <option key={biller} value={biller}>{biller}</option>
+                      <option value="">Select Company</option>
+                      {companies.map(company => (
+                        <option key={company.id} value={company.id}>{company.companyName}</option>
                       ))}
                     </select>
+                    {/* Hidden input to maintain billedBy state for validation if needed, 
+                        though handleCompanySelect updates billedBy state variable too. 
+                    */}
+                    <div className="form-text text-muted small">
+                      Selecting a company will auto-fill Logo, Signatures & Bank Details.
+                    </div>
                     <ErrorMessage field="billedBy" />
                   </div>
                 </div>
@@ -624,30 +696,30 @@ const InvoiceManagement = () => {
                       Customer Name <span className="text-danger">*</span>
                     </label>
                     <select
-  className={`form-select ${errors.customerName ? 'form-error' : ''}`}
-  value={customerName}
-  onChange={(e) => {
-    const selectedCustomer = customers.find(c => c.name === e.target.value);
-    setCustomerName(e.target.value);
-    
-    if (selectedCustomer?.email) {
-      setCustomerEmail(selectedCustomer.email);
-    } else {
-      setCustomerEmail('');
-    }
-  }}
->
-  <option value="">Select Customer</option>
-  {customers.map((customer) => (
-    <option 
-      key={customer.id || customer.name} 
-      value={customer.name}
-    >
-      {customer.name} 
-      {customer.company ? ` (${customer.company})` : ''}
-    </option>
-  ))}
-</select>
+                      className={`form-select ${errors.customerName ? 'form-error' : ''}`}
+                      value={customerName}
+                      onChange={(e) => {
+                        const selectedCustomer = customers.find(c => c.name === e.target.value);
+                        setCustomerName(e.target.value);
+
+                        if (selectedCustomer?.email) {
+                          setCustomerEmail(selectedCustomer.email);
+                        } else {
+                          setCustomerEmail('');
+                        }
+                      }}
+                    >
+                      <option value="">Select Customer</option>
+                      {customers.map((customer) => (
+                        <option
+                          key={customer.id || customer.name}
+                          value={customer.name}
+                        >
+                          {customer.name}
+                          {customer.company ? ` (${customer.company})` : ''}
+                        </option>
+                      ))}
+                    </select>
                     <ErrorMessage field="customerName" />
                   </div>
 
@@ -678,8 +750,8 @@ const InvoiceManagement = () => {
               <h6 className="mb-3 fw-bold">Add Items</h6>
               <div className="mb-3">
                 <label className="form-label">Quick Add Product</label>
-                <select 
-                  className="form-select" 
+                <select
+                  className="form-select"
                   value={selectedProduct}
                   onChange={(e) => {
                     setSelectedProduct(e.target.value);
@@ -880,10 +952,25 @@ const InvoiceManagement = () => {
                       onChange={(e) => setBankAccount(e.target.value)}
                     >
                       <option value="">Select Bank Account</option>
-                      {BANK_ACCOUNTS.map(account => (
-                        <option key={account} value={account}>{account}</option>
-                      ))}
+                      {/* Show Company Bank Accounts if available */}
+                      {availableBankAccounts.length > 0 ? (
+                        availableBankAccounts.map((acc, idx) => (
+                          <option key={idx} value={`${acc.bankName} - ${acc.accountNumber}`}>
+                            {acc.bankName} ({acc.accountNumber.slice(-4)})
+                          </option>
+                        ))
+                      ) : (
+                        /* Fallback to default list if no company selected */
+                        BANK_ACCOUNTS.map(account => (
+                          <option key={account} value={account}>{account}</option>
+                        ))
+                      )}
                     </select>
+                    {availableBankAccounts.length > 0 && (
+                      <div className="form-text text-primary small">
+                        Showing accounts from selected company: {selectedCompany?.companyName}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -891,6 +978,66 @@ const InvoiceManagement = () => {
           </div>
 
           <div className="col-lg-5">
+            {/* Design & Template Section */}
+            <div className="card shadow-sm border-0 mb-4">
+              <div className="card-header bg-white border-0 py-3">
+                <h6 className="mb-0 fw-bold d-flex align-items-center gap-2">
+                  <Palette size={18} className="text-secondary" />
+                  Select Template Design
+                </h6>
+              </div>
+              <div className="card-body pt-0">
+                <div className="p-3 bg-light rounded border border-dashed">
+                  <div className="mb-3">
+                    <label className="form-label small fw-bold text-muted">Choose Theme</label>
+                    <select
+                      className="form-select"
+                      value={templateId}
+                      onChange={(e) => {
+                        const newId = parseInt(e.target.value);
+                        setTemplateId(newId);
+                        // Optional: Sync back to localStorage for this session
+                        const selectedTmpl = TemplateRegistry.getTemplates().find(t => t.id === newId);
+                        if (selectedTmpl) {
+                          localStorage.setItem('selectedTemplateForInvoice', JSON.stringify(selectedTmpl));
+                        }
+                      }}
+                    >
+                      {TemplateRegistry.getTemplates().map(tmpl => (
+                        <option key={tmpl.id} value={tmpl.id}>{tmpl.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="d-flex align-items-center gap-3">
+                    <div className="bg-white rounded p-1 shadow-sm border" style={{ width: '50px', height: '60px', overflow: 'hidden' }}>
+                      <img
+                        src={TemplateRegistry.getTemplates().find(t => t.id === templateId)?.image || 'https://via.placeholder.com/50'}
+                        alt="Template"
+                        className="w-100 h-100 object-fit-cover"
+                        onError={(e) => e.target.src = 'https://via.placeholder.com/50'}
+                      />
+                    </div>
+                    <div>
+                      <p className="small text-muted mb-0">Previewing:</p>
+                      <p className="fw-bold mb-0">
+                        {TemplateRegistry.getTemplates().find(t => t.id === templateId)?.name || 'Classic Business'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3">
+                    <button
+                      className="btn btn-link btn-sm p-0 text-decoration-none"
+                      type="button"
+                      onClick={() => window.location.href = "/invoices/templates"}
+                    >
+                      View all templates in gallery →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div className="card shadow-sm border-0">
               <div className="card-body p-4">
                 <div className="mb-4">
@@ -898,7 +1045,7 @@ const InvoiceManagement = () => {
                     <span className="fw-semibold">Subtotal</span>
                     <span className="fw-semibold">${totals.subtotal.toFixed(2)}</span>
                   </div>
-                  
+
                   {additionalCharges.map((charge) => (
                     <div key={charge.id} className="d-flex align-items-center justify-content-between mb-2">
                       <input
@@ -925,7 +1072,7 @@ const InvoiceManagement = () => {
                       </button>
                     </div>
                   ))}
-                  
+
                   {additionalCharges.length === 0 && (
                     <div className="mb-3">
                       <button
@@ -985,17 +1132,39 @@ const InvoiceManagement = () => {
 
                 <div className="mb-4">
                   <label className="form-label fw-semibold mb-2">Authorized Signature</label>
-                  <select 
+                  <select
                     className="form-select mb-2"
                     value={signatureName}
-                    onChange={(e) => setSignatureName(e.target.value)}
+                    onChange={(e) => {
+                      const selectedLabel = e.target.value;
+                      setSignatureName(selectedLabel);
+
+                      // Find signature in company list to get URL
+                      if (availableSignatures.length > 0) {
+                        const selectedSig = availableSignatures.find(s => (s.label || `Signature #${availableSignatures.indexOf(s) + 1}`) === selectedLabel);
+                        if (selectedSig) {
+                          setSignatureUrl(selectedSig.url);
+                        } else {
+                          // If user manually switched to a default one or something else (logic fallback)
+                          setSignatureUrl('');
+                        }
+                      }
+                    }}
                   >
                     <option value="">Select Signature</option>
-                    {SIGNATURES.map(sig => (
-                      <option key={sig} value={sig}>{sig}</option>
-                    ))}
+                    {availableSignatures.length > 0 ? (
+                      availableSignatures.map((sig, idx) => (
+                        <option key={idx} value={sig.label || `Signature #${idx + 1}`}>
+                          {sig.label || `Signature #${idx + 1}`}
+                        </option>
+                      ))
+                    ) : (
+                      SIGNATURES.map(sig => (
+                        <option key={sig} value={sig}>{sig}</option>
+                      ))
+                    )}
                   </select>
-                  
+
                   <div className="mb-2">
                     <p className="text-center text-muted small mb-2">OR</p>
                     <input
@@ -1006,15 +1175,15 @@ const InvoiceManagement = () => {
                       placeholder="Enter signature name"
                     />
                   </div>
-                  
+
                   <div className="border border-dashed rounded p-3 text-center bg-light">
                     <label className="d-block mb-2 fw-semibold small text-muted">
                       Upload Signature Image
                     </label>
-                    <input 
-                      type="file" 
-                      className="form-control form-control-sm" 
-                      accept="image/*" 
+                    <input
+                      type="file"
+                      className="form-control form-control-sm"
+                      accept="image/*"
                     />
                   </div>
                 </div>
@@ -1025,15 +1194,15 @@ const InvoiceManagement = () => {
 
         {/* Action Buttons */}
         <div className="d-flex align-items-center justify-content-between pt-3">
-          <button 
-            className="btn btn-outline-secondary" 
+          <button
+            className="btn btn-outline-secondary"
             onClick={() => window.location.href = '/invoices'}
             disabled={isSubmitting}
           >
             Cancel
           </button>
-          <button 
-            className="btn btn-primary" 
+          <button
+            className="btn btn-primary"
             onClick={handleSubmit}
             disabled={isSubmitting}
           >

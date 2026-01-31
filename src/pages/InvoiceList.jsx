@@ -146,56 +146,81 @@ const InvoiceList = () => {
 
 
 
-const sendInvoiceByEmail = (invoice) => {
-  let customerEmail = invoice.customer?.email || '';
+  const sendInvoiceByEmail = (invoice) => {
+    let customerEmail = invoice.customer?.email || '';
 
-  if (!customerEmail.trim()) {
-    customerEmail = prompt("Please enter customer's email address (required):", "mmt.ranaabuhurairah@gmail.com");
+    if (!customerEmail.trim()) {
+      customerEmail = prompt("Please enter customer's email address (required):", "mmt.ranaabuhurairah@gmail.com");
 
-    if (!customerEmail || customerEmail.trim() === '' || !customerEmail.includes('@')) {
-      alert("Please enter a valid email address!");
-      return;
+      if (!customerEmail || customerEmail.trim() === '' || !customerEmail.includes('@')) {
+        alert("Please enter a valid email address!");
+        return;
+      }
     }
-  }
 
-  console.log("Sending to:", customerEmail);
+    alert("Generating PDF and sending email... Please wait.");
 
-  let itemsList = 'No items';
-  if (invoice.items && invoice.items.length > 0) {
-    itemsList = invoice.items.map(item => 
-      `${item.quantity} x ${item.product} (${item.unit || 'Pcs'}) - $${item.amount?.toFixed(2) || '0.00'}`
-    ).join('\n');
-  }
+    // 1. Generate PDF
+    const doc = new jsPDF();
 
-  const templateParams = {
-    to_email: customerEmail,
-    customer_name: invoice.customer?.name || 'Customer',
-    invoice_number: invoice.id || 'N/A',
-    invoice_date: invoice.createdOn || 'N/A',
-    status: invoice.status?.toUpperCase() || 'DRAFT',
-    due_date: invoice.dueDate || 'N/A',
-    total_amount: `$${invoice.amount?.toLocaleString() || '0.00'}`,
-    bank_details: invoice.bankAccount || 'Contact for payment details',
-    items_list: itemsList
+    // Minimalist Monochrome PDF Header
+    doc.setFontSize(22);
+    doc.setTextColor(0, 0, 0);
+    doc.text('INVOICE', 14, 25);
+
+    doc.setFontSize(10);
+    doc.text('Mighty Media Tech', 14, 35);
+    doc.text(`Invoice ID: ${invoice.id}`, 150, 35);
+    doc.text(`Date: ${invoice.createdOn}`, 150, 41);
+
+    // Items Table
+    if (invoice.items && invoice.items.length > 0) {
+      autoTable(doc, {
+        startY: 50,
+        head: [['Product', 'Qty', 'Rate', 'Amount']],
+        body: invoice.items.map(item => [
+          item.product,
+          item.quantity,
+          `$${item.rate}`,
+          `$${item.amount?.toFixed(2)}`
+        ]),
+        headStyles: { fillColor: [0, 0, 0] },
+        styles: { fontSize: 9 }
+      });
+    }
+
+    // Convert to Base64
+    const pdfBase64 = doc.output('datauristring');
+
+    // 2. Send via EmailJS
+    const templateParams = {
+      to_email: customerEmail,
+      customer_name: invoice.customer?.name || 'Valued Customer',
+      invoice_number: invoice.id || 'N/A',
+      invoice_date: invoice.createdOn || 'N/A',
+      status: invoice.status?.toUpperCase() || 'DRAFT',
+      due_date: invoice.dueDate || 'N/A',
+      total_amount: `$${invoice.amount?.toLocaleString() || '0.00'}`,
+      subtotal: `$${invoice.amount?.toLocaleString() || '0.00'}`, // Fallback for simple template
+      bank_details: invoice.bankAccount || 'Please contact for payment details.',
+      content: pdfBase64 // This matches the attachment parameter in EmailJS
+    };
+
+    emailjs.send(
+      'service_gag1ctb',
+      'template_yrqpb8e',
+      templateParams,
+      '0gbdurGip-DiD6r3t'
+    )
+      .then((response) => {
+        console.log('SUCCESS!', response);
+        alert(`Invoice sent successfully to ${customerEmail} with PDF attachment!`);
+      })
+      .catch((error) => {
+        console.error('EmailJS Error:', error);
+        alert('Failed to send email. Please check your EmailJS configuration.');
+      });
   };
-
-  console.log("Params:", templateParams);
-
-  emailjs.send(
-    'service_gag1ctb',
-    'template_yrqpb8e',
-    templateParams,
-    '0gbdurGip-DiD6r3t'
-  )
-  .then((response) => {
-    console.log('SUCCESS!', response);
-    alert(`Invoice sent successfully to ${customerEmail}!`);
-  })
-  .catch((error) => {
-    console.error('EmailJS Error:', error);
-    alert('Failed to send email — check console (F12)');
-  });
-};
 
 
   const downloadInvoicePDF = (invoice) => {

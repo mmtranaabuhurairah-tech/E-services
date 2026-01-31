@@ -70,7 +70,7 @@ export default function CustomerForm({ formData, setFormData, onSubmit, onCancel
                             width: '100px',
                             height: '100px',
                             objectFit: 'cover',
-                            border: '4px solid #0d6efd'
+                            border: '4px solid #000'
                           }}
                         />
                         <button
@@ -85,7 +85,7 @@ export default function CustomerForm({ formData, setFormData, onSubmit, onCancel
                     ) : (
                       <div
                         className="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center"
-                        style={{ width: '100px', height: '100px', border: '3px dashed #0d6efd' }}
+                        style={{ width: '100px', height: '100px', border: '3px dashed #000' }}
                       >
                         <i className="bi bi-person-fill" style={{ fontSize: '2.5rem' }}></i>
                       </div>
@@ -560,18 +560,18 @@ export default function CustomerForm({ formData, setFormData, onSubmit, onCancel
               onClick={handleSubmit}
               className="btn btn-sm w-100 pt-2 pb-2 fs-5 fw-bold"
               style={{
-                border: '2px solid #387569',
-                color: '#387569',
+                border: '2px solid #000000',
+                color: '#000000',
                 backgroundColor: 'transparent',
                 transition: 'all 0.3s ease'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#387569';
+                e.currentTarget.style.backgroundColor = '#000000';
                 e.currentTarget.style.color = '#ffffff';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.color = '#387569';
+                e.currentTarget.style.color = '#000000';
               }}
             >
               <i className="bi bi-bookmark-check-fill me-2"></i>
@@ -584,18 +584,18 @@ export default function CustomerForm({ formData, setFormData, onSubmit, onCancel
               onClick={onCancel}
               className="btn btn-sm w-100 pt-2 pb-2 fs-5 fw-bold"
               style={{
-                border: '2px solid #387569',
-                color: '#387569',
+                border: '2px solid #000000',
+                color: '#000000',
                 backgroundColor: 'transparent',
                 transition: 'all 0.3s ease'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#387569';
+                e.currentTarget.style.backgroundColor = '#000000';
                 e.currentTarget.style.color = '#ffffff';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.color = '#387569';
+                e.currentTarget.style.color = '#000000';
               }}
             >
               <i className="bi bi-x-circle me-2"></i>
