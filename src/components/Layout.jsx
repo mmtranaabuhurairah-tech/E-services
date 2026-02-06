@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Routes, Route, Form } from 'react-router-dom';
 import Sidebar from './Sidebar';
 
-// Invoice pages (ye sahi lag rahe hain)
+// Invoice pages (ye sahi lag rahe hain wah)
 import CreateInvoice from '../pages/CreateInvoice';
 import InvoiceList from '../pages/InvoiceList';
 import InvoiceTemplates from '../pages/InvoiceTemplates';
