@@ -1,18 +1,34 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css'
 import Layout from './components/Layout'
-// import InvoiceDetailTemplate from './pages/Templates/InvoiceDetailTemplate';
-// import InvoiceDetailTemplateone from './pages/Templates/InvoiceDetailTemplateone';
+import Login from './pages/auth/Login';
+import Register from './pages/auth/Register';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [token, setToken] = useState(localStorage.getItem('token'));
+  const location = useLocation();
+
+  useEffect(() => {
+    // Check token on route change or mount
+    setToken(localStorage.getItem('token'));
+  }, [location]);
+
+  const PrivateRoute = ({ children }) => {
+    return token ? children : <Navigate to="/login" />;
+  };
 
   return (
-    <>
-     <Layout/>
-   
-    </>
+    <Routes>
+      <Route path="/login" element={!token ? <Login /> : <Navigate to="/" />} />
+      <Route path="/register" element={!token ? <Register /> : <Navigate to="/" />} />
+      <Route path="/*" element={
+        <PrivateRoute>
+          <Layout />
+        </PrivateRoute>
+      } />
+    </Routes>
   )
 }
 

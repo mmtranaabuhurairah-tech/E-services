@@ -23,13 +23,13 @@ const TemplateRegistry = {
 
     // Metadata for dropdowns
     getTemplates: () => [
-        { id: 3, name: 'Modern Dark Premium', image: 'https://via.placeholder.com/300x400/000000/FFFFFF?text=Modern+Dark+Premium' },
-        { id: 4, name: 'Corporate Clean', image: 'https://via.placeholder.com/300x400/007bff/FFFFFF?text=Corporate+Clean' },
-        { id: 5, name: 'Elegant Light', image: 'https://via.placeholder.com/300x400/f8f9fa/333333?text=Elegant+Light' },
-        { id: 6, name: 'Modern Bold Sidebar', image: 'https://via.placeholder.com/300x400/2563eb/FFFFFF?text=Modern+Bold' },
-        { id: 7, name: 'Classic Retro', image: 'https://via.placeholder.com/300x400/333333/FFFFFF?text=Classic+Retro' },
-        { id: 8, name: 'Grid Technical', image: 'https://via.placeholder.com/300x400/111111/FFFFFF?text=Grid+Tech' },
-        { id: 9, name: 'Vibrant Emerald', image: 'https://via.placeholder.com/300x400/10b981/FFFFFF?text=Vibrant+Emerald' },
+        { id: 3, name: 'Modern Dark Premium', image: 'https://placehold.jp/000000/FFFFFF/300x400.png?text=Modern+Dark+Premium' },
+        { id: 4, name: 'Corporate Clean', image: 'https://placehold.jp/007bff/FFFFFF/300x400.png?text=Corporate+Clean' },
+        { id: 5, name: 'Elegant Light', image: 'https://placehold.jp/f8f9fa/333333/300x400.png?text=Elegant+Light' },
+        { id: 6, name: 'Modern Bold Sidebar', image: 'https://placehold.jp/2563eb/FFFFFF/300x400.png?text=Modern+Bold' },
+        { id: 7, name: 'Classic Retro', image: 'https://placehold.jp/333333/FFFFFF/300x400.png?text=Classic+Retro' },
+        { id: 8, name: 'Grid Technical', image: 'https://placehold.jp/111111/FFFFFF/300x400.png?text=Grid+Tech' },
+        { id: 9, name: 'Vibrant Emerald', image: 'https://placehold.jp/10b981/FFFFFF/300x400.png?text=Vibrant+Emerald' },
     ],
 
     // For custom templates, we might need a dynamic renderer or a fallback

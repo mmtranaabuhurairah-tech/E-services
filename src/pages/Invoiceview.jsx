@@ -26,6 +26,7 @@ import autoTable from 'jspdf-autotable';
 import emailjs from '@emailjs/browser';
 import RecordPaymentModal from '../components/RecordPaymentModal';
 import TemplateRegistry from '../components/TemplateRegistry';
+import { fetchInvoiceById } from '../services/api';
 
 // import { useSearchParams } from 'react-router-dom'; (ensure this is imported at top)
 const InvoiceView = () => {
@@ -37,67 +38,55 @@ const InvoiceView = () => {
   const [userTemplates, setUserTemplates] = useState([]);
 
   useEffect(() => {
-    const loadInvoice = () => {
+    const loadInvoice = async () => {
       try {
         const invoiceId = searchParams.get('id');
-        console.log("Loading invoice for ID:", invoiceId);
-
         if (!invoiceId) {
-          console.error('No invoice ID provided in URL');
           setIsLoading(false);
           return;
         }
 
-        const storedInvoices = localStorage.getItem('invoices');
-        if (storedInvoices) {
-          const invoices = JSON.parse(storedInvoices);
-          const foundInvoice = invoices.find(inv => inv.id === invoiceId);
+        const { data: foundInvoice } = await fetchInvoiceById(invoiceId);
 
-          if (foundInvoice) {
-            // Helper to ensure number
-            const toNum = (val) => {
-              const num = parseFloat(val);
-              return isNaN(num) ? 0 : num;
-            };
+        if (foundInvoice) {
+          const toNum = (val) => {
+            const num = parseFloat(val);
+            return isNaN(num) ? 0 : num;
+          };
 
-            const formattedItems = (foundInvoice.items || []).map(item => ({
-              ...item,
-              rate: toNum(item.rate),
-              quantity: toNum(item.quantity),
-              tax: toNum(item.tax),
-              amount: toNum(item.amount),
-              discount: toNum(item.discount)
-            }));
+          const formattedItems = (foundInvoice.items || []).map(item => ({
+            ...item,
+            rate: toNum(item.rate),
+            quantity: toNum(item.quantity),
+            tax: toNum(item.tax),
+            amount: toNum(item.amount),
+            discount: toNum(item.discount)
+          }));
 
-            const formattedCharges = (foundInvoice.additionalCharges || []).map(charge => ({
-              ...charge,
-              amount: toNum(charge.amount)
-            }));
+          const formattedCharges = (foundInvoice.additionalCharges || []).map(charge => ({
+            ...charge,
+            amount: toNum(charge.amount)
+          }));
 
-            // Format dates properly
-            const formattedInvoice = {
-              ...foundInvoice,
-              items: formattedItems,
-              additionalCharges: formattedCharges,
-              // Ensure notes and terms exist
-              notes: foundInvoice.notes || '',
-              terms: foundInvoice.terms || '',
-              // Calculate totals if not present
-              subtotal: toNum(foundInvoice.subtotal || formattedItems.reduce((sum, item) => sum + item.amount, 0)),
-              taxTotal: toNum(foundInvoice.taxTotal || formattedItems.reduce((sum, item) => sum + ((item.amount * item.tax) / 100), 0)),
-              discountTotal: toNum(foundInvoice.discountTotal),
-              customer: foundInvoice.customer || { name: 'Unknown Customer', email: '', phone: '', avatar: '' },
-              amount: toNum(foundInvoice.amount),
-              paid: toNum(foundInvoice.paid),
-              globalDiscount: toNum(foundInvoice.globalDiscount)
-            };
+          const formattedInvoice = {
+            ...foundInvoice,
+            id: foundInvoice.invoiceNumber || foundInvoice.id,
+            dbId: foundInvoice.id,
+            items: formattedItems,
+            additionalCharges: formattedCharges,
+            notes: foundInvoice.notes || '',
+            terms: foundInvoice.terms || '',
+            subtotal: toNum(foundInvoice.subtotal || formattedItems.reduce((sum, item) => sum + item.amount, 0)),
+            taxTotal: toNum(foundInvoice.taxTotal || formattedItems.reduce((sum, item) => sum + ((item.amount * item.tax) / 100), 0)),
+            discountTotal: toNum(foundInvoice.discountTotal || 0),
+            customer: foundInvoice.customerSnapshot || { name: 'Unknown Customer', email: '', phone: '', avatar: '' },
+            amount: toNum(foundInvoice.totalAmount || foundInvoice.amount),
+            paid: toNum(foundInvoice.amountPaid || foundInvoice.paid),
+            globalDiscount: toNum(foundInvoice.globalDiscount),
+            createdOn: foundInvoice.invoiceDate ? new Date(foundInvoice.invoiceDate).toLocaleDateString('en-GB') : 'N/A'
+          };
 
-            setInvoice(formattedInvoice);
-          } else {
-            console.error('Invoice not found:', invoiceId);
-          }
-        } else {
-          console.warn("No invoices found in localStorage");
+          setInvoice(formattedInvoice);
         }
       } catch (error) {
         console.error('Error loading invoice:', error);

@@ -12,7 +12,7 @@ const InvoiceDetailTemplate = ({ template }) => (
         alt={template?.name}
         className="img-fluid mt-3"
         onError={(e) => {
-          e.target.src = 'https://via.placeholder.com/600x800?text=' + encodeURIComponent(template?.name);
+          e.target.src = 'https://placehold.jp/600x800.png?text=' + encodeURIComponent(template?.name);
         }}
       />
     </div>
@@ -153,8 +153,8 @@ const InvoiceTemplates = () => {
                           className="w-100"
                           src={template.image}
                           alt={template.name}
-                          style={{ 
-                            aspectRatio: '3/4', 
+                          style={{
+                            aspectRatio: '3/4',
                             objectFit: 'cover',
                             cursor: 'pointer',
                             transition: 'transform 0.3s'
@@ -162,10 +162,10 @@ const InvoiceTemplates = () => {
                           onMouseEnter={(e) => e.target.style.transform = 'scale(1.05)'}
                           onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
                           onError={(e) => {
-                            e.target.src = 'https://via.placeholder.com/300x400?text=' + encodeURIComponent(template.name);
+                            e.target.src = 'https://placehold.jp/300x400.png?text=' + encodeURIComponent(template.name);
                           }}
                         />
-                        
+
                         {/* View Icon Overlay */}
                         <button
                           className="btn btn-primary btn-sm position-absolute"
@@ -235,8 +235,8 @@ const InvoiceTemplates = () => {
           style={{ display: 'block', backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 9999 }}
           onClick={() => setShowModal(false)}
         >
-          <div 
-            className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" 
+          <div
+            className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"
             onClick={(e) => e.stopPropagation()}
             style={{ maxWidth: '90vw' }}
           >

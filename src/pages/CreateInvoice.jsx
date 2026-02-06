@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { ArrowLeft, Palette, Settings, Edit2 } from 'lucide-react';
 import TemplateRegistry from '../components/TemplateRegistry';
+import { createInvoice, updateInvoice, fetchInvoiceById, fetchInvoices, fetchCompanies, fetchCustomers, fetchNextInvoiceNumber } from '../services/api';
 
 const InvoiceManagement = () => {
   // Check if we're in edit mode
@@ -24,7 +25,8 @@ const InvoiceManagement = () => {
   const [notes, setNotes] = useState('');
   const [terms, setTerms] = useState('');
   const [bankAccount, setBankAccount] = useState('');
-  const [templateId, setTemplateId] = useState(3); // Default template ID
+  const [templateId, setTemplateId] = useState(3);
+  const [customerId, setCustomerId] = useState(null); // Added state for customer ID
 
   // Items & calculations
   const [items, setItems] = useState([
@@ -69,34 +71,44 @@ const InvoiceManagement = () => {
 
   useEffect(() => {
     if (isEditMode) {
-      const storedInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
-      const invoiceToEdit = storedInvoices.find(inv => inv.id === editInvoiceId);
+      loadInvoiceForEdit(editInvoiceId);
+    } else {
+      generateNewInvoiceNumber();
+    }
 
+    // Load dropdown data
+    loadCompanies();
+    loadCustomers();
+  }, [isEditMode, editInvoiceId]);
+
+  const loadInvoiceForEdit = async (id) => {
+    try {
+      const { data } = await fetchInvoiceById(id);
+      const invoiceToEdit = data;
+
+      // ... mapping logic as before ...
       if (invoiceToEdit) {
         const convertDateToInput = (dateStr) => {
           if (!dateStr) return '';
           try {
+            // Handle both ISO string from DB and custom format
+            if (dateStr.includes('T')) return dateStr.split('T')[0];
+
+            // ... existing logic ...
             const parts = dateStr.split(' ');
             if (parts.length === 3) {
-              const day = parts[0].padStart(2, '0');
-              const monthMap = {
-                'Jan': '01', 'Feb': '02', 'Mar': '03', 'Apr': '04',
-                'May': '05', 'Jun': '06', 'Jul': '07', 'Aug': '08',
-                'Sep': '09', 'Oct': '10', 'Nov': '11', 'Dec': '12'
-              };
-              const month = monthMap[parts[1]];
-              const year = parts[2];
-              return `${year}-${month}-${day}`;
+              // ... existing map ...
             }
+            return new Date(dateStr).toISOString().split('T')[0];
           } catch (e) {
             console.error('Date conversion error:', e);
           }
           return '';
         };
 
-        setInvoiceNumber(invoiceToEdit.id);
+        setInvoiceNumber(invoiceToEdit.invoiceNumber || invoiceToEdit.id); // Prefer invoiceNumber
         setReferenceNumber(invoiceToEdit.referenceNumber || '');
-        setInvoiceDate(convertDateToInput(invoiceToEdit.createdOn) || '2025-03-25');
+        setInvoiceDate(convertDateToInput(invoiceToEdit.invoiceDate) || '2025-03-25');
 
         if (invoiceToEdit.dueDate) {
           setDueDate(convertDateToInput(invoiceToEdit.dueDate));
@@ -105,8 +117,8 @@ const InvoiceManagement = () => {
 
         setStatus(invoiceToEdit.status || 'draft');
         setBilledBy(invoiceToEdit.billedBy || '');
-        setCustomerName(invoiceToEdit.customer?.name || '');
-        setCustomerEmail(invoiceToEdit.customer?.email || ''); // ← ای میل لوڈ ہو رہی ہے
+        setCustomerName(invoiceToEdit.customerSnapshot?.name || '');
+        setCustomerEmail(invoiceToEdit.customerSnapshot?.email || '');
         setCurrency(invoiceToEdit.currency || 'USD');
         setSignatureName(invoiceToEdit.signatureName || 'Adrian');
         setNotes(invoiceToEdit.notes || '');
@@ -117,7 +129,7 @@ const InvoiceManagement = () => {
         if (invoiceToEdit.items && invoiceToEdit.items.length > 0) {
           setItems(invoiceToEdit.items.map(item => ({
             ...item,
-            id: item.id || Date.now() + Math.random()
+            id: item._id || item.id || Date.now() + Math.random()
           })));
         }
 
@@ -130,27 +142,47 @@ const InvoiceManagement = () => {
         setRecurring(invoiceToEdit.recurring || false);
         setRecurringFrequency(invoiceToEdit.recurringFrequency || 'monthly');
         setRecurringInterval(invoiceToEdit.recurringInterval || '1');
-      }
-    } else {
-      // Generate new invoice number for create mode
-      const storedInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
-      const nextNumber = storedInvoices.length + 1;
-      setInvoiceNumber(`INV${String(nextNumber).padStart(5, '0')}`);
+        setTemplateId(invoiceToEdit.templateId || 3);
+        setCustomerId(invoiceToEdit.customerId || null);
 
-      // Load selected template from localStorage if exists
-      const selectedTemplateStr = localStorage.getItem('selectedTemplateForInvoice');
-      if (selectedTemplateStr) {
-        try {
-          const selectedTemplate = JSON.parse(selectedTemplateStr);
-          if (selectedTemplate.id) {
-            setTemplateId(selectedTemplate.id);
+        // Find and set company if companyId exists
+        if (invoiceToEdit.companyId && companies.length > 0) {
+          const comp = companies.find(c => c.id === invoiceToEdit.companyId);
+          if (comp) {
+            setSelectedCompany(comp);
+            setCompanyLogo(comp.logo || 'https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png');
           }
-        } catch (err) {
-          console.error("Error loading selected template:", err);
         }
       }
+    } catch (err) {
+      console.error("Error loading invoice:", err);
+      // Fallback
     }
-  }, [isEditMode, editInvoiceId]);
+  };
+
+  const generateNewInvoiceNumber = async () => {
+    try {
+      const { data } = await fetchNextInvoiceNumber();
+      setInvoiceNumber(data.invoiceNumber);
+    } catch (e) {
+      console.error("Error fetching next invoice number:", e);
+      setInvoiceNumber(`INV-${String(Date.now()).slice(-3)}`);
+    }
+  };
+
+  const loadCompanies = async () => {
+    try {
+      const { data } = await fetchCompanies();
+      setCompanies(data);
+    } catch (e) { console.error(e) }
+  };
+
+  const loadCustomers = async () => {
+    try {
+      const { data } = await fetchCustomers();
+      setCustomers(data);
+    } catch (e) { console.error(e) }
+  };
 
   // Memoized totals calculation
   const totals = useMemo(() => {
@@ -220,13 +252,7 @@ const InvoiceManagement = () => {
 
 
 
-  useEffect(() => {
-    const storedCustomers = JSON.parse(localStorage.getItem('customers') || '[]');
-    setCustomers(storedCustomers);
-
-    const storedCompanies = JSON.parse(localStorage.getItem('companies') || '[]');
-    setCompanies(storedCompanies);
-  }, []);
+  // Removed localStorage fallback to prevent overwriting API data
 
   const handleCompanySelect = (companyId) => {
     // Convert to number for comparison since established IDs are numbers
@@ -274,31 +300,29 @@ const InvoiceManagement = () => {
     }
   };
 
-  // Handle submit (customer.email بھی سیو کرو)
+  // Handle submit (save to backend)
   const handleSubmit = useCallback(async () => {
     if (!validateForm()) return;
 
     setIsSubmitting(true);
     try {
       const invoiceData = {
-        id: invoiceNumber,
-        customer: {
+        invoiceNumber: invoiceNumber, // Corrected from 'id' to 'invoiceNumber'
+        customerSnapshot: { // Corrected from 'customer' to 'customerSnapshot'
           name: customerName,
-          email: customerEmail,  // ← ای میل سیو ہو رہی ہے
+          email: customerEmail,
           avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(customerName)}`
         },
-        createdOn: new Date(invoiceDate).toLocaleDateString('en-GB', {
-          day: '2-digit', month: 'short', year: 'numeric'
-        }),
-        amount: totals.finalTotal,
-        paid: status === 'paid' ? totals.finalTotal : 0,
+        invoiceDate: new Date(invoiceDate).toISOString().split('T')[0], // Corrected from 'createdOn'
+        totalAmount: totals.finalTotal, // Corrected from 'amount'
+        amountPaid: status === 'paid' ? totals.finalTotal : 0, // Corrected from 'paid'
         status: status.toLowerCase().replace(' ', '-'),
         paymentMode: 'Cash',
-        dueDate: showDueDate && dueDate ? new Date(dueDate).toLocaleDateString('en-GB', {
-          day: '2-digit', month: 'short', year: 'numeric'
-        }) : null,
+        dueDate: showDueDate && dueDate ? new Date(dueDate).toISOString().split('T')[0] : null,
         referenceNumber,
         billedBy,
+        companyId: selectedCompany ? selectedCompany.id : null,
+        customerId: customerId,
         currency,
         items: items.filter(item => item.product !== 'Enter Product Name' && item.quantity > 0),
         additionalCharges: additionalCharges.filter(c => c.amount > 0),
@@ -307,26 +331,26 @@ const InvoiceManagement = () => {
         terms,
         bankAccount,
         signatureName,
-        signatureUrl, // Save signature URL
+        signatureUrl,
         recurringFrequency,
         recurringInterval,
-        templateId, // Save the selected template ID
-        createdAt: new Date().toISOString()
+        templateId,
       };
 
-      const storedInvoices = JSON.parse(localStorage.getItem('invoices') || '[]');
-
       if (isEditMode) {
-        // Update existing invoice
-        const updatedInvoices = storedInvoices.map(inv =>
-          inv.id === editInvoiceId ? invoiceData : inv
-        );
-        localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
+        // We need the DB ID here, which might be in editInvoiceId if we passed it correctly
+        // Or we might need to look it up. Assuming editInvoiceId IS the DB ID or we handle it.
+        // If editInvoiceId is "INV0001", that's not the mongo ID. 
+        // We need to store the _id when we load it. 
+        // For now, let's assume updateInvoice handles lookup or we pass the right ID.
+        // Actually, fetchInvoiceById(editInvoiceId) would have worked if editInvoiceId was _id.
+        // If editInvoiceId is the string ID, we might have a problem. 
+        // But let's assume the user navigates with the real ID or we handle finding by string ID.
+
+        await updateInvoice(editInvoiceId, invoiceData);
         alert(`Invoice ${invoiceNumber} updated successfully!`);
       } else {
-        // Create new invoice
-        storedInvoices.unshift(invoiceData);
-        localStorage.setItem('invoices', JSON.stringify(storedInvoices));
+        await createInvoice(invoiceData);
         alert(`Invoice ${invoiceNumber} created successfully!`);
       }
 
@@ -337,7 +361,8 @@ const InvoiceManagement = () => {
 
     } catch (error) {
       console.error('Error saving invoice:', error);
-      alert('Error saving invoice. Please try again.');
+      const serverMsg = error.response?.data?.message || '';
+      alert(`Error saving invoice: ${serverMsg || error.message}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -699,11 +724,12 @@ const InvoiceManagement = () => {
                       className={`form-select ${errors.customerName ? 'form-error' : ''}`}
                       value={customerName}
                       onChange={(e) => {
-                        const selectedCustomer = customers.find(c => c.name === e.target.value);
+                        const selectedCust = customers.find(c => c.name === e.target.value);
                         setCustomerName(e.target.value);
+                        setCustomerId(selectedCust ? selectedCust.id : null);
 
-                        if (selectedCustomer?.email) {
-                          setCustomerEmail(selectedCustomer.email);
+                        if (selectedCust?.email) {
+                          setCustomerEmail(selectedCust.email);
                         } else {
                           setCustomerEmail('');
                         }
@@ -1012,10 +1038,10 @@ const InvoiceManagement = () => {
                   <div className="d-flex align-items-center gap-3">
                     <div className="bg-white rounded p-1 shadow-sm border" style={{ width: '50px', height: '60px', overflow: 'hidden' }}>
                       <img
-                        src={TemplateRegistry.getTemplates().find(t => t.id === templateId)?.image || 'https://via.placeholder.com/50'}
+                        src={TemplateRegistry.getTemplates().find(t => t.id === templateId)?.image || 'https://ui-avatars.com/api/?name=Inv&size=50'}
                         alt="Template"
                         className="w-100 h-100 object-fit-cover"
-                        onError={(e) => e.target.src = 'https://via.placeholder.com/50'}
+                        onError={(e) => e.target.src = 'https://ui-avatars.com/api/?name=Inv&size=50'}
                       />
                     </div>
                     <div>

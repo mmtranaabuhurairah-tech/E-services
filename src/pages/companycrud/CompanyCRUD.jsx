@@ -3,45 +3,29 @@ import CompanyList from './CompanyList';
 import CompanyForm from './CompanyForm';
 import CompanyView from './CompanyView';
 
-export default function CompanyCRUD() {
-  const [companies, setCompanies] = useState(() => {
-    try {
-      const saved = localStorage.getItem('companies');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (!Array.isArray(parsed)) return [];
+import { fetchCompanies, createCompany, updateCompany, deleteCompany } from '../../services/api';
 
-        // Migration for legacy banking fields
-        return parsed.map(c => {
-          if (c && typeof c === 'object' && !c.bankAccounts && (c.bankName || c.accountNumber)) {
-            return {
-              ...c,
-              bankAccounts: [{
-                bankName: c.bankName || '',
-                accountNumber: c.accountNumber || '',
-                iban: c.iban || '',
-                swiftCode: c.swiftCode || '',
-                routingNumber: c.routingNumber || '',
-                bankBranch: c.bankBranch || ''
-              }],
-              // Cleanup legacy fields
-              bankName: undefined,
-              accountNumber: undefined,
-              iban: undefined,
-              swiftCode: undefined,
-              routingNumber: undefined,
-              bankBranch: undefined
-            };
-          }
-          return c;
-        });
-      }
-    } catch (error) {
-      console.error("Error loading companies from localStorage:", error);
-      return [];
+export default function CompanyCRUD() {
+  const [companies, setCompanies] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    loadCompanies();
+  }, []);
+
+  const loadCompanies = async () => {
+    setLoading(true);
+    try {
+      const { data } = await fetchCompanies();
+      setCompanies(data);
+    } catch (err) {
+      console.error("Error loading companies:", err);
+      setError("Failed to load companies");
+    } finally {
+      setLoading(false);
     }
-    return [];
-  });
+  };
 
   const [currentScreen, setCurrentScreen] = useState('list');
   const [selectedCompany, setSelectedCompany] = useState(null);
@@ -107,10 +91,6 @@ export default function CompanyCRUD() {
   });
 
   const [pdfLoaded, setPdfLoaded] = useState(false);
-
-  useEffect(() => {
-    localStorage.setItem('companies', JSON.stringify(companies));
-  }, [companies]);
 
   useEffect(() => {
     const loadScripts = async () => {
@@ -204,13 +184,9 @@ export default function CompanyCRUD() {
     setCurrentScreen('view');
   };
 
-  const generateCompanyID = () => {
-    if (companies.length === 0) return 1;
-    const maxId = Math.max(...companies.map(c => c.id));
-    return maxId + 1;
-  };
+  // generateCompanyID removed as backend handles IDs
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.companyName || !formData.email || !formData.phone) {
@@ -218,29 +194,47 @@ export default function CompanyCRUD() {
       return;
     }
 
-    if (currentScreen === 'edit') {
-      setCompanies(companies.map(c =>
-        c.id === selectedCompany.id ? { ...formData, id: selectedCompany.id, uniqueKey: selectedCompany.uniqueKey } : c
-      ));
-    } else {
-      const newId = generateCompanyID();
-      const newCompany = {
-        ...formData,
-        id: newId,
-        uniqueKey: `COMP-${String(newId).padStart(4, '0')}`
-      };
-      setCompanies([...companies, newCompany]);
-    }
+    try {
+      if (currentScreen === 'edit') {
+        // ID handling: MongoDB uses _id, but frontend might expect 'id' or '_id'. 
+        // We'll trust the API response to handle it.
+        // If formData comes from MongoDB, it will have _id. 
+        // If the table uses .id, we might need to map it.
+        // For now, let's assume the component prop passing is consistent.
+        const id = selectedCompany._id || selectedCompany.id;
+        const { data } = await updateCompany(id, formData);
 
-    setCurrentScreen('list');
-    setSelectedCompany(null);
+        setCompanies(companies.map(c =>
+          (c._id === id || c.id === id) ? data : c
+        ));
+        alert('Company updated successfully!');
+      } else {
+        const { data } = await createCompany(formData);
+        setCompanies([data, ...companies]);
+        alert('Company created successfully!');
+      }
+
+      setCurrentScreen('list');
+      setSelectedCompany(null);
+    } catch (err) {
+      console.error("Error saving company:", err);
+      const serverError = err.response?.data?.message || err.message || 'Unknown error';
+      alert(`Error saving company: ${serverError}`);
+    }
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this company?')) {
-      setCompanies(companies.filter(c => c.id !== id));
-      if (currentScreen === 'view' && selectedCompany?.id === id) {
-        setCurrentScreen('list');
+      try {
+        await deleteCompany(id);
+        setCompanies(companies.filter(c => c._id !== id && c.id !== id)); // Handle both ID types
+        if (currentScreen === 'view') {
+          const currentId = selectedCompany._id || selectedCompany.id;
+          if (currentId === id) setCurrentScreen('list');
+        }
+      } catch (err) {
+        console.error("Error deleting company:", err);
+        alert('Error deleting company.');
       }
     }
   };

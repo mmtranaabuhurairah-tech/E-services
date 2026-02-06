@@ -540,7 +540,7 @@ export default function CompanyForm({ formData, setFormData, onSubmit, onCancel,
                   onClick={() => {
                     const newAccounts = [
                       ...(formData.bankAccounts || []),
-                      { bankName: '', accountNumber: '', iban: '', swiftCode: '', routingNumber: '', bankBranch: '' }
+                      { bankName: '', accountName: '', accountNumber: '', iban: '', swiftCode: '', routingNumber: '', bankBranch: '' }
                     ];
                     setFormData({ ...formData, bankAccounts: newAccounts });
                   }}

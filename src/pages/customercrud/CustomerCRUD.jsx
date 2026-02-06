@@ -3,11 +3,29 @@ import CustomerList from './CustomerList';
 import CustomerForm from './CustomerForm';
 import CustomerView from './CustomerView';
 
+import { fetchCustomers, createCustomer, updateCustomer, deleteCustomer } from '../../services/api';
+
 export default function CustomerCRUD() {
-  const [customers, setCustomers] = useState(() => {
-    const saved = localStorage.getItem('customers');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [customers, setCustomers] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    loadCustomers();
+  }, []);
+
+  const loadCustomers = async () => {
+    setLoading(true);
+    try {
+      const { data } = await fetchCustomers();
+      setCustomers(data);
+    } catch (err) {
+      console.error("Error loading customers:", err);
+      setError("Failed to load customers");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const [currentScreen, setCurrentScreen] = useState('list');
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -45,10 +63,6 @@ export default function CustomerCRUD() {
   });
 
   const [pdfLoaded, setPdfLoaded] = useState(false);
-
-  useEffect(() => {
-    localStorage.setItem('customers', JSON.stringify(customers));
-  }, [customers]);
 
   useEffect(() => {
     const loadScripts = async () => {
@@ -112,18 +126,13 @@ export default function CustomerCRUD() {
   const handleEdit = (customer) => {
     setSelectedCustomer(customer);
     setFormData({
-      name: customer.name || '',
-      email: customer.email || '',
-      phone: customer.phone || '',
+      ...customer,
+      // Ensure all fields are present to avoid uncontrolled input warnings
+      businessAlias: customer.businessAlias || '',
+      industry: customer.industry || '',
+      company: customer.company || '',
       city: customer.city || '',
       address: customer.address || '',
-      company: customer.company || '',
-      status: customer.status || 'Active',
-      profilePicture: customer.profilePicture || null,
-      industry: customer.industry || '',
-      businessAlias: customer.businessAlias || '',
-      uniqueKey: customer.uniqueKey || '',
-      country: customer.country || 'Pakistan',
       state: customer.state || '',
       postalCode: customer.postalCode || '',
       taxId: customer.taxId || '',
@@ -135,12 +144,9 @@ export default function CustomerCRUD() {
       shippingAddress: customer.shippingAddress || '',
       shippingPostalCode: customer.shippingPostalCode || '',
       secondaryEmail: customer.secondaryEmail || '',
-      showEmailInvoice: customer.showEmailInvoice || false,
       whatsapp: customer.whatsapp || '',
-      showPhoneInvoice: customer.showPhoneInvoice || false,
-      dueDateDays: customer.dueDateDays || 30,
       website: customer.website || '',
-      notes: customer.notes || ''
+      notes: customer.notes || '',
     });
     setCurrentScreen('edit');
   };
@@ -150,14 +156,9 @@ export default function CustomerCRUD() {
     setCurrentScreen('view');
   };
 
-  const generateCustomerID = () => {
-    // Find highest ID and add 1
-    if (customers.length === 0) return 1;
-    const maxId = Math.max(...customers.map(c => c.id));
-    return maxId + 1;
-  };
+  // generateCustomerID removed as backend handles it
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.name || !formData.email || !formData.phone) {
@@ -165,30 +166,40 @@ export default function CustomerCRUD() {
       return;
     }
 
-    if (currentScreen === 'edit') {
-      // Update existing customer - SAVE ALL FIELDS
-      setCustomers(customers.map(c =>
-        c.id === selectedCustomer.id ? { ...formData, id: selectedCustomer.id, uniqueKey: selectedCustomer.uniqueKey } : c
-      ));
-    } else {
-      const newId = generateCustomerID();
-      const newCustomer = {
-        ...formData,
-        id: newId,
-        uniqueKey: `MMT-CUS-${String(newId).padStart(4, '0')}`
-      };
-      setCustomers([...customers, newCustomer]);
-    }
+    try {
+      if (currentScreen === 'edit') {
+        const id = selectedCustomer._id || selectedCustomer.id;
+        const { data } = await updateCustomer(id, formData);
+        setCustomers(customers.map(c =>
+          (c._id === id || c.id === id) ? data : c
+        ));
+        alert('Customer updated successfully!');
+      } else {
+        const { data } = await createCustomer(formData);
+        setCustomers([data, ...customers]);
+        alert('Customer created successfully!');
+      }
 
-    setCurrentScreen('list');
-    setSelectedCustomer(null);
+      setCurrentScreen('list');
+      setSelectedCustomer(null);
+    } catch (err) {
+      console.error("Error saving customer:", err);
+      alert('Error saving customer. Please try again.');
+    }
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this customer?')) {
-      setCustomers(customers.filter(c => c.id !== id));
-      if (currentScreen === 'view' && selectedCustomer?.id === id) {
-        setCurrentScreen('list');
+      try {
+        await deleteCustomer(id);
+        setCustomers(customers.filter(c => c._id !== id && c.id !== id));
+        if (currentScreen === 'view') {
+          const currentId = selectedCustomer._id || selectedCustomer.id;
+          if (currentId === id) setCurrentScreen('list');
+        }
+      } catch (err) {
+        console.error("Error deleting customer:", err);
+        alert('Error deleting customer.');
       }
     }
   };

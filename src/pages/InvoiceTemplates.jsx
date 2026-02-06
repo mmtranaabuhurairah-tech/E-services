@@ -80,13 +80,13 @@ const InvoiceTemplates = () => {
   }, [favorites]);
 
   const invoiceTemplates = [
-    { id: 3, name: 'Modern Dark Premium', image: 'https://via.placeholder.com/300x400/000000/FFFFFF?text=Modern+Dark+Premium', link: '#' },
-    { id: 4, name: 'Corporate Clean', image: 'https://via.placeholder.com/300x400/007bff/FFFFFF?text=Corporate+Clean', link: '#' },
-    { id: 5, name: 'Elegant Light', image: 'https://via.placeholder.com/300x400/f8f9fa/333333?text=Elegant+Light', link: '#' },
-    { id: 6, name: 'Modern Bold Sidebar', image: 'https://via.placeholder.com/300x400/2563eb/FFFFFF?text=Modern+Bold', link: '#' },
-    { id: 7, name: 'Classic Retro', image: 'https://via.placeholder.com/300x400/333333/FFFFFF?text=Classic+Retro', link: '#' },
-    { id: 8, name: 'Grid Technical', image: 'https://via.placeholder.com/300x400/111111/FFFFFF?text=Grid+Tech', link: '#' },
-    { id: 9, name: 'Vibrant Emerald', image: 'https://via.placeholder.com/300x400/10b981/FFFFFF?text=Vibrant+Emerald', link: '#' },
+    { id: 3, name: 'Modern Dark Premium', image: 'https://placehold.jp/000000/FFFFFF/300x400.png?text=Modern+Dark+Premium', link: '#' },
+    { id: 4, name: 'Corporate Clean', image: 'https://placehold.jp/007bff/FFFFFF/300x400.png?text=Corporate+Clean', link: '#' },
+    { id: 5, name: 'Elegant Light', image: 'https://placehold.jp/f8f9fa/333333/300x400.png?text=Elegant+Light', link: '#' },
+    { id: 6, name: 'Modern Bold Sidebar', image: 'https://placehold.jp/2563eb/FFFFFF/300x400.png?text=Modern+Bold', link: '#' },
+    { id: 7, name: 'Classic Retro', image: 'https://placehold.jp/333333/FFFFFF/300x400.png?text=Classic+Retro', link: '#' },
+    { id: 8, name: 'Grid Technical', image: 'https://placehold.jp/111111/FFFFFF/300x400.png?text=Grid+Tech', link: '#' },
+    { id: 9, name: 'Vibrant Emerald', image: 'https://placehold.jp/10b981/FFFFFF/300x400.png?text=Vibrant+Emerald', link: '#' },
   ];
 
   const getCurrentTemplates = () => {
@@ -121,7 +121,7 @@ const InvoiceTemplates = () => {
     const newTemplate = {
       id: Date.now(), // Unique ID
       name: newTemplateName,
-      image: newTemplateImage || 'https://via.placeholder.com/300x400?text=Custom+Design',
+      image: newTemplateImage || 'https://placehold.jp/300x400.png?text=Custom+Design',
       componentCode: newTemplateComponent,
       isUserUploaded: true,
       date: new Date().toLocaleDateString()
