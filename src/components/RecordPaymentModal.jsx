@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, DollarSign, Calendar, CreditCard, FileText } from 'lucide-react';
+import { X, DollarSign, Calendar, CreditCard, Landmark, FileText } from 'lucide-react';
+import { fetchCompanyById } from '../services/api';
 
 const RecordPaymentModal = ({ invoice, show, onClose, onSave }) => {
     const [amount, setAmount] = useState('');
@@ -8,6 +9,10 @@ const RecordPaymentModal = ({ invoice, show, onClose, onSave }) => {
     const [reference, setReference] = useState('');
     const [notes, setNotes] = useState('');
     const [error, setError] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+    const [bankAccountId, setBankAccountId] = useState('');
+    const [banks, setBanks] = useState([]);
+    const [isLoadingBanks, setIsLoadingBanks] = useState(false);
 
     useEffect(() => {
         if (show && invoice) {
@@ -15,15 +20,36 @@ const RecordPaymentModal = ({ invoice, show, onClose, onSave }) => {
             const balanceDue = invoice.amount - (invoice.paid || 0);
             setAmount(balanceDue.toFixed(2));
             setPaymentMethod('Cash'); // Default
+            setReference('');
+            setNotes('');
+            setBankAccountId('');
             setError('');
         }
     }, [show, invoice]);
+
+    useEffect(() => {
+        if (paymentMethod === 'Bank Transfer' && invoice?.companyId && banks.length === 0) {
+            loadBanks();
+        }
+    }, [paymentMethod, invoice]);
+
+    const loadBanks = async () => {
+        setIsLoadingBanks(true);
+        try {
+            const { data } = await fetchCompanyById(invoice.companyId);
+            setBanks(data.banks || []);
+        } catch (err) {
+            console.error('Error fetching banks:', err);
+        } finally {
+            setIsLoadingBanks(false);
+        }
+    };
 
     if (!show || !invoice) return null;
 
     const balanceDue = invoice.amount - (invoice.paid || 0);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         const numAmount = parseFloat(amount);
 
@@ -37,14 +63,22 @@ const RecordPaymentModal = ({ invoice, show, onClose, onSave }) => {
             return;
         }
 
-        onSave({
-            amount: numAmount,
-            date: paymentDate,
-            method: paymentMethod,
-            reference,
-            notes
-        });
-        onClose();
+        setIsSaving(true);
+        try {
+            await onSave({
+                amount: numAmount,
+                date: paymentDate,
+                method: paymentMethod,
+                reference,
+                notes,
+                bankAccountId: paymentMethod === 'Bank Transfer' ? bankAccountId : null
+            });
+            onClose();
+        } catch (err) {
+            setError(err.message || 'Failed to record payment. Please try again.');
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     return (
@@ -126,12 +160,38 @@ const RecordPaymentModal = ({ invoice, show, onClose, onSave }) => {
                                 </div>
                             </div>
 
+                            {paymentMethod === 'Bank Transfer' && (
+                                <div className="mb-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                                    <label className="form-label fw-semibold small">Deposit to Bank Account <span className="text-danger">*</span></label>
+                                    <div className="input-group">
+                                        <span className="input-group-text bg-white text-muted"><Landmark size={16} /></span>
+                                        <select
+                                            className="form-select"
+                                            value={bankAccountId}
+                                            onChange={(e) => setBankAccountId(e.target.value)}
+                                            required
+                                        >
+                                            <option value="">Select Bank Account</option>
+                                            {banks.map(bank => (
+                                                <option key={bank.id} value={bank.id}>
+                                                    {bank.bankName} - {bank.accountNumber} ({bank.accountName})
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    {isLoadingBanks && <div className="form-text small text-primary mt-1">Fetching accounts...</div>}
+                                    {banks.length === 0 && !isLoadingBanks && (
+                                        <div className="form-text small text-danger mt-1">No bank accounts found for this company.</div>
+                                    )}
+                                </div>
+                            )}
+
                             <div className="mb-3">
                                 <label className="form-label fw-semibold small">Reference / Transaction ID</label>
                                 <input
                                     type="text"
                                     className="form-control"
-                                    placeholder="e.g. Check No, Trx ID"
+                                    placeholder={paymentMethod === 'Bank Transfer' ? "e.g. Transaction Ref, UTR No" : "e.g. Check No, Trx ID"}
                                     value={reference}
                                     onChange={(e) => setReference(e.target.value)}
                                 />
@@ -150,8 +210,15 @@ const RecordPaymentModal = ({ invoice, show, onClose, onSave }) => {
 
                         </div>
                         <div className="modal-footer bg-light">
-                            <button type="button" className="btn btn-outline-secondary" onClick={onClose}>Cancel</button>
-                            <button type="submit" className="btn btn-primary px-4">Save Payment</button>
+                            <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={isSaving}>Cancel</button>
+                            <button type="submit" className="btn btn-primary px-4" disabled={isSaving}>
+                                {isSaving ? (
+                                    <>
+                                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        Saving...
+                                    </>
+                                ) : 'Save Payment'}
+                            </button>
                         </div>
                     </form>
                 </div>

@@ -10,6 +10,10 @@ const {
 
 // const { protect } = require('../middleware/authMiddleware'); // Will add auth middleware later
 
+const { protect } = require('../middleware/authMiddleware');
+
+router.use(protect);
+
 router.route('/')
     .get(getCompanies)
     .post(createCompany);

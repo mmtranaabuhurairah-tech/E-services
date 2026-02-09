@@ -5,7 +5,10 @@ const Customer = require('../models/Customer');
 // @access  Private
 const getCustomers = async (req, res) => {
     try {
-        const customers = await Customer.findAll({ order: [['createdAt', 'DESC']] });
+        const customers = await Customer.findAll({
+            where: { userId: req.user.id },
+            order: [['createdAt', 'DESC']]
+        });
         res.json(customers);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -17,7 +20,9 @@ const getCustomers = async (req, res) => {
 // @access  Private
 const getCustomerById = async (req, res) => {
     try {
-        const customer = await Customer.findByPk(req.params.id);
+        const customer = await Customer.findOne({
+            where: { id: req.params.id, userId: req.user.id }
+        });
         if (customer) {
             res.json(customer);
         } else {
@@ -33,7 +38,10 @@ const getCustomerById = async (req, res) => {
 // @access  Private
 const createCustomer = async (req, res) => {
     try {
-        const customer = await Customer.create(req.body);
+        const customer = await Customer.create({
+            ...req.body,
+            userId: req.user.id
+        });
         res.status(201).json(customer);
     } catch (error) {
         res.status(400).json({ message: error.message });
@@ -45,7 +53,9 @@ const createCustomer = async (req, res) => {
 // @access  Private
 const updateCustomer = async (req, res) => {
     try {
-        const customer = await Customer.findByPk(req.params.id);
+        const customer = await Customer.findOne({
+            where: { id: req.params.id, userId: req.user.id }
+        });
 
         if (customer) {
             await customer.update(req.body);
@@ -63,7 +73,9 @@ const updateCustomer = async (req, res) => {
 // @access  Private
 const deleteCustomer = async (req, res) => {
     try {
-        const customer = await Customer.findByPk(req.params.id);
+        const customer = await Customer.findOne({
+            where: { id: req.params.id, userId: req.user.id }
+        });
 
         if (customer) {
             await customer.destroy();

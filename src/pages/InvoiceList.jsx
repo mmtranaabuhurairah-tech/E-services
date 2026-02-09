@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import emailjs from '@emailjs/browser';
 import { fetchInvoices, deleteInvoice as deleteInvoiceApi, recordPayment } from '../services/api';
 import {
   Download,
@@ -29,6 +30,7 @@ import {
   MessageSquare,
   DollarSign
 } from 'lucide-react';
+import RecordPaymentModal from '../components/RecordPaymentModal';
 
 const InvoiceList = () => {
   const [activeTab, setActiveTab] = useState('all');
@@ -51,13 +53,6 @@ const InvoiceList = () => {
   const [invoices, setInvoices] = useState([]);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
-  const [paymentLoading, setPaymentLoading] = useState(false);
-  const [paymentData, setPaymentData] = useState({
-    amount: '',
-    paymentDate: new Date().toISOString().split('T')[0],
-    paymentMethod: 'Cash',
-    note: ''
-  });
 
   useEffect(() => {
     loadInvoices();
@@ -169,37 +164,24 @@ const InvoiceList = () => {
     };
   }, []);
 
-  const handleRecordPayment = async (e) => {
-    e.preventDefault();
-    if (!selectedInvoice) return;
-
-    setPaymentLoading(true);
+  const handleSavePayment = async (data) => {
     try {
       await recordPayment({
-        invoiceId: selectedInvoice.id,
-        amount: parseFloat(paymentData.amount),
-        paymentDate: paymentData.paymentDate,
-        paymentMethod: paymentData.paymentMethod,
-        note: paymentData.note
+        invoiceId: selectedInvoice.dbId || selectedInvoice._id || selectedInvoice.id,
+        amount: data.amount,
+        paymentDate: data.date,
+        paymentMethod: data.method,
+        note: data.notes,
+        reference: data.reference,
+        bankAccountId: data.bankAccountId
       });
 
       alert('Payment recorded successfully!');
       setShowPaymentModal(false);
-      // Refresh list to show updated paid amount/status
       fetchInvoicesData();
-
-      // Reset form
-      setPaymentData({
-        amount: '',
-        paymentDate: new Date().toISOString().split('T')[0],
-        paymentMethod: 'Cash',
-        note: ''
-      });
     } catch (err) {
       console.error('Error recording payment:', err);
-      alert('Failed to record payment');
-    } finally {
-      setPaymentLoading(false);
+      throw new Error(err.response?.data?.message || 'Failed to record payment');
     }
   };
 
@@ -651,7 +633,6 @@ const InvoiceList = () => {
                                         className="dropdown-item d-flex align-items-center text-primary"
                                         onClick={() => {
                                           setSelectedInvoice(invoice);
-                                          setPaymentData({ ...paymentData, amount: (invoice.amount - invoice.paid).toString() });
                                           setShowPaymentModal(true);
                                           setOpenDropdownId(null);
                                         }}
@@ -744,101 +725,12 @@ const InvoiceList = () => {
 
       <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-      {/* Payment Modal */}
-      {showPaymentModal && (
-        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1060 }}>
-          <div className="modal-dialog modal-dialog-centered">
-            <div className="modal-content border-0 shadow-lg">
-              <div className="modal-header bg-primary text-white">
-                <h5 className="modal-title d-flex align-items-center">
-                  <DollarSign size={20} className="me-2" />
-                  Record Payment - {selectedInvoice?.id}
-                </h5>
-                <button type="button" className="btn-close btn-close-white" onClick={() => setShowPaymentModal(false)}></button>
-              </div>
-              <form onSubmit={handleRecordPayment}>
-                <div className="modal-body p-4">
-                  <div className="mb-4 text-center">
-                    <p className="text-muted mb-1">Total Amount: <strong>${selectedInvoice?.amount.toLocaleString()}</strong></p>
-                    <p className="text-muted mb-0">Balance Due: <span className="text-danger fw-bold">${(selectedInvoice?.amount - selectedInvoice?.paid).toLocaleString()}</span></p>
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold">Payment Amount</label>
-                    <div className="input-group">
-                      <span className="input-group-text">$</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        className="form-control"
-                        required
-                        value={paymentData.amount}
-                        onChange={(e) => setPaymentData({ ...paymentData, amount: e.target.value })}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold">Payment Date</label>
-                    <div className="input-group">
-                      <span className="input-group-text"><Calendar size={18} /></span>
-                      <input
-                        type="date"
-                        className="form-control"
-                        required
-                        value={paymentData.paymentDate}
-                        onChange={(e) => setPaymentData({ ...paymentData, paymentDate: e.target.value })}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold">Payment Method</label>
-                    <div className="input-group">
-                      <span className="input-group-text"><CreditCard size={18} /></span>
-                      <select
-                        className="form-select"
-                        value={paymentData.paymentMethod}
-                        onChange={(e) => setPaymentData({ ...paymentData, paymentMethod: e.target.value })}
-                      >
-                        <option value="Cash">Cash</option>
-                        <option value="Bank Transfer">Bank Transfer</option>
-                        <option value="Cheque">Cheque</option>
-                        <option value="Online">Online</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="mb-0">
-                    <label className="form-label fw-semibold">Note (Optional)</label>
-                    <div className="input-group">
-                      <span className="input-group-text"><MessageSquare size={18} /></span>
-                      <textarea
-                        className="form-control"
-                        rows="2"
-                        value={paymentData.note}
-                        onChange={(e) => setPaymentData({ ...paymentData, note: e.target.value })}
-                        placeholder="Add some details about this payment..."
-                      ></textarea>
-                    </div>
-                  </div>
-                </div>
-                <div className="modal-footer bg-light">
-                  <button type="button" className="btn btn-secondary" onClick={() => setShowPaymentModal(false)}>Cancel</button>
-                  <button type="submit" className="btn btn-primary" disabled={paymentLoading}>
-                    {paymentLoading ? (
-                      <>
-                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                        Saving...
-                      </>
-                    ) : 'Confirm Payment'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
+      <RecordPaymentModal
+        invoice={selectedInvoice}
+        show={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        onSave={handleSavePayment}
+      />
     </>
   );
 };

@@ -15,6 +15,7 @@ API.interceptors.request.use((req) => {
 export const fetchCompanies = () => API.get('/companies');
 export const createCompany = (newCompany) => API.post('/companies', newCompany);
 export const updateCompany = (id, updatedCompany) => API.put(`/companies/${id}`, updatedCompany);
+export const fetchCompanyById = (id) => API.get(`/companies/${id}`);
 export const deleteCompany = (id) => API.delete(`/companies/${id}`);
 
 export const fetchCustomers = () => API.get('/customers');
@@ -37,5 +38,16 @@ export const register = (formData) => API.post('/auth/register', formData);
 export const recordPayment = (paymentData) => API.post('/payments', paymentData);
 export const fetchPaymentsByInvoice = (invoiceId) => API.get(`/payments/${invoiceId}`);
 
-// Exporting specialized objects if needed, or just named exports
+// Users
+export const fetchUsers = () => API.get('/users');
+export const fetchUserById = (id) => API.get(`/users/${id}`);
+export const createUser = (userData) => API.post('/users', userData);
+export const updateUser = (id, userData) => API.put(`/users/${id}`, userData);
+export const deleteUser = (id) => API.delete(`/users/${id}`);
+export const fetchUserStats = () => API.get('/users/stats');
+export const exportUserData = () => API.get('/users/export', { responseType: 'blob' });
+
+// Auth
+export const verifyOTP = (data) => API.post('/auth/verify', data);
+
 export default API;

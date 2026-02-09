@@ -5,16 +5,25 @@ const Invoice = require('../models/Invoice');
 // @route   POST /api/payments
 // @access  Private
 const addPayment = async (req, res) => {
-    const { invoiceId, amount, paymentDate, paymentMethod, note } = req.body;
+    const { invoiceId, amount, paymentDate, paymentMethod, note, reference, bankAccountId } = req.body;
 
     try {
+        // 0. Verify Invoice belongs to User
+        const targetInvoice = await Invoice.findOne({ where: { id: invoiceId, userId: req.user.id } });
+        if (!targetInvoice) {
+            return res.status(403).json({ message: 'Unauthorized to record payment for this invoice' });
+        }
+
         // 1. Create Payment Record
         const payment = await Payment.create({
             invoiceId,
             amount,
             paymentDate,
             paymentMethod,
-            note
+            note,
+            reference,
+            bankAccountId,
+            userId: req.user.id
         });
 
         // 2. Update Invoice Status & Paid Amount
@@ -46,8 +55,14 @@ const addPayment = async (req, res) => {
 // @access  Private
 const getPaymentsByInvoice = async (req, res) => {
     try {
+        // Verify Invoice ownership
+        const invoice = await Invoice.findOne({ where: { id: req.params.invoiceId, userId: req.user.id } });
+        if (!invoice) {
+            return res.status(403).json({ message: 'Unauthorized' });
+        }
+
         const payments = await Payment.findAll({
-            where: { invoiceId: req.params.invoiceId },
+            where: { invoiceId: req.params.invoiceId, userId: req.user.id },
             order: [['paymentDate', 'DESC']]
         });
         res.json(payments);

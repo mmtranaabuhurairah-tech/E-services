@@ -53,6 +53,10 @@ const Customer = sequelize.define('Customer', {
     companyId: {
         type: DataTypes.INTEGER,
         allowNull: true // Can be null if global customer, or strictly tied
+    },
+    userId: {
+        type: DataTypes.INTEGER,
+        allowNull: true
     }
 }, {
     timestamps: true

@@ -5,7 +5,10 @@ const Invoice = require('../models/Invoice');
 // @access  Private
 const getInvoices = async (req, res) => {
     try {
-        const invoices = await Invoice.findAll({ order: [['createdAt', 'DESC']] });
+        const invoices = await Invoice.findAll({
+            where: { userId: req.user.id },
+            order: [['createdAt', 'DESC']]
+        });
         res.json(invoices);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -17,7 +20,9 @@ const getInvoices = async (req, res) => {
 // @access  Private
 const getInvoiceById = async (req, res) => {
     try {
-        const invoice = await Invoice.findByPk(req.params.id);
+        const invoice = await Invoice.findOne({
+            where: { id: req.params.id, userId: req.user.id }
+        });
         if (invoice) {
             res.json(invoice);
         } else {
@@ -33,7 +38,10 @@ const getInvoiceById = async (req, res) => {
 // @access  Private
 const createInvoice = async (req, res) => {
     try {
-        const invoice = await Invoice.create(req.body);
+        const invoice = await Invoice.create({
+            ...req.body,
+            userId: req.user.id
+        });
         res.status(201).json(invoice);
     } catch (error) {
         console.error('Sequelize Invoice Create Error:', error);
@@ -46,7 +54,9 @@ const createInvoice = async (req, res) => {
 // @access  Private
 const updateInvoice = async (req, res) => {
     try {
-        const invoice = await Invoice.findByPk(req.params.id);
+        const invoice = await Invoice.findOne({
+            where: { id: req.params.id, userId: req.user.id }
+        });
 
         if (invoice) {
             await invoice.update(req.body);
@@ -65,7 +75,9 @@ const updateInvoice = async (req, res) => {
 // @access  Private
 const deleteInvoice = async (req, res) => {
     try {
-        const invoice = await Invoice.findByPk(req.params.id);
+        const invoice = await Invoice.findOne({
+            where: { id: req.params.id, userId: req.user.id }
+        });
 
         if (invoice) {
             await invoice.destroy();
@@ -83,7 +95,10 @@ const deleteInvoice = async (req, res) => {
 // @access  Private
 const getNextInvoiceNumber = async (req, res) => {
     try {
-        const lastInvoice = await Invoice.findOne({ order: [['createdAt', 'DESC']] });
+        const lastInvoice = await Invoice.findOne({
+            where: { userId: req.user.id },
+            order: [['createdAt', 'DESC']]
+        });
 
         let nextNum = 'INV-001';
         if (lastInvoice && lastInvoice.invoiceNumber) {

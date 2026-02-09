@@ -7,6 +7,7 @@ const Bank = require('../models/Bank');
 const getCompanies = async (req, res) => {
     try {
         const companies = await Company.findAll({
+            where: { userId: req.user.id },
             order: [['createdAt', 'DESC']],
             include: [{ model: Bank, as: 'banks' }]
         });
@@ -21,7 +22,8 @@ const getCompanies = async (req, res) => {
 // @access  Private
 const getCompanyById = async (req, res) => {
     try {
-        const company = await Company.findByPk(req.params.id, {
+        const company = await Company.findOne({
+            where: { id: req.params.id, userId: req.user.id },
             include: [{ model: Bank, as: 'banks' }]
         });
         if (company) {
@@ -44,7 +46,10 @@ const createCompany = async (req, res) => {
         // Separate bankAccounts from the rest of the body to avoid confusion with the JSON column if it exists
         const { bankAccounts, ...companyData } = req.body;
 
-        const company = await Company.create(companyData);
+        const company = await Company.create({
+            ...companyData,
+            userId: req.user.id
+        });
         console.log('Company Created:', company.id);
 
         // If bank records are provided, create them in the Bank table
@@ -74,7 +79,9 @@ const createCompany = async (req, res) => {
 // @access  Private
 const updateCompany = async (req, res) => {
     try {
-        const company = await Company.findByPk(req.params.id);
+        const company = await Company.findOne({
+            where: { id: req.params.id, userId: req.user.id }
+        });
 
         if (company) {
             const { bankAccounts, ...companyData } = req.body;
@@ -115,7 +122,9 @@ const updateCompany = async (req, res) => {
 // @access  Private
 const deleteCompany = async (req, res) => {
     try {
-        const company = await Company.findByPk(req.params.id);
+        const company = await Company.findOne({
+            where: { id: req.params.id, userId: req.user.id }
+        });
 
         if (company) {
             // Banks will be deleted automatically due to generic ON DELETE CASCADE or we can force it conceptually, 

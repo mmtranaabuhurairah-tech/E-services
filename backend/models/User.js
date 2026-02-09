@@ -22,6 +22,20 @@ const User = sequelize.define('User', {
     password: {
         type: DataTypes.STRING,
         allowNull: false
+    },
+    // Personal Details
+    phoneNumber: DataTypes.STRING,
+    address: DataTypes.STRING,
+    city: DataTypes.STRING,
+    country: DataTypes.STRING,
+    cnic: DataTypes.STRING,
+
+    // Security / OTP
+    otp: DataTypes.STRING,
+    otpExpires: DataTypes.DATE,
+    isVerified: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false
     }
 }, {
     timestamps: true

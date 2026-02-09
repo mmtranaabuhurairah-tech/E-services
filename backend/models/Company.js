@@ -73,6 +73,10 @@ const Company = sequelize.define('Company', {
 
     // Metadata
     // user_id will be handled by associations or manual column if needed
+    userId: {
+        type: DataTypes.INTEGER,
+        allowNull: true // Keeping it true initially for transition, can be tightened later
+    }
 }, {
     timestamps: true
 });

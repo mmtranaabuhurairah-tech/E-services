@@ -24,6 +24,15 @@ const Payment = sequelize.define('Payment', {
         defaultValue: 'Cash'
     },
     note: DataTypes.TEXT,
+    reference: DataTypes.STRING,
+    bankAccountId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        references: {
+            model: 'Banks',
+            key: 'id'
+        }
+    },
 
     // Who recorded it
     userId: DataTypes.INTEGER

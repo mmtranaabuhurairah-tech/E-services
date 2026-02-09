@@ -33,6 +33,19 @@ Invoice.belongsTo(Customer, { foreignKey: 'customerId' });
 Invoice.hasMany(Payment, { foreignKey: 'invoiceId' });
 Payment.belongsTo(Invoice, { foreignKey: 'invoiceId' });
 
+// User Associations
+User.hasMany(Company, { foreignKey: 'userId' });
+Company.belongsTo(User, { foreignKey: 'userId' });
+
+User.hasMany(Customer, { foreignKey: 'userId' });
+Customer.belongsTo(User, { foreignKey: 'userId' });
+
+User.hasMany(Invoice, { foreignKey: 'userId' });
+Invoice.belongsTo(User, { foreignKey: 'userId' });
+
+User.hasMany(Payment, { foreignKey: 'userId' });
+Payment.belongsTo(User, { foreignKey: 'userId' });
+
 // Sync Database
 sequelize.sync({ alter: true }) // alter: true updates tables if models change
     .then(() => console.log('✅ MySQL Database Connected & Synced'))
@@ -44,12 +57,14 @@ const companyRoutes = require('./routes/companyRoutes');
 const customerRoutes = require('./routes/customerRoutes');
 const invoiceRoutes = require('./routes/invoiceRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
+const userRoutes = require('./routes/userRoutes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/companies', companyRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/users', userRoutes);
 
 // Basic Route
 app.get('/', (req, res) => {

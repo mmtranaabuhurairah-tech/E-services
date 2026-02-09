@@ -26,7 +26,7 @@ import autoTable from 'jspdf-autotable';
 import emailjs from '@emailjs/browser';
 import RecordPaymentModal from '../components/RecordPaymentModal';
 import TemplateRegistry from '../components/TemplateRegistry';
-import { fetchInvoiceById } from '../services/api';
+import { fetchInvoiceById, recordPayment } from '../services/api';
 
 // import { useSearchParams } from 'react-router-dom'; (ensure this is imported at top)
 const InvoiceView = () => {
@@ -83,6 +83,7 @@ const InvoiceView = () => {
             amount: toNum(foundInvoice.totalAmount || foundInvoice.amount),
             paid: toNum(foundInvoice.amountPaid || foundInvoice.paid),
             globalDiscount: toNum(foundInvoice.globalDiscount),
+            companyId: foundInvoice.companyId,
             createdOn: foundInvoice.invoiceDate ? new Date(foundInvoice.invoiceDate).toLocaleDateString('en-GB') : 'N/A'
           };
 
@@ -272,46 +273,56 @@ const InvoiceView = () => {
     setShowPaymentModal(true);
   };
 
-  const handleSavePayment = (paymentDetails) => {
+  const handleSavePayment = async (paymentDetails) => {
     if (!invoice) return;
 
-    const newPaidAmount = (invoice.paid || 0) + paymentDetails.amount;
-    let newStatus = invoice.status;
+    try {
+      await recordPayment({
+        invoiceId: invoice.dbId || invoice.id,
+        amount: paymentDetails.amount,
+        paymentDate: paymentDetails.date,
+        paymentMethod: paymentDetails.method,
+        note: paymentDetails.notes,
+        reference: paymentDetails.reference,
+        bankAccountId: paymentDetails.bankAccountId
+      });
 
-    // Determine status
-    if (newPaidAmount >= invoice.amount) {
-      newStatus = 'paid';
-    } else if (newPaidAmount > 0) {
-      newStatus = 'partially-paid';
+      // Refresh invoice data from backend
+      const { data: updatedInvoiceData } = await fetchInvoiceById(invoice.dbId || invoice.id);
+
+      // Apply formatting similar to useEffect
+      const toNum = (val) => {
+        const num = parseFloat(val);
+        return isNaN(num) ? 0 : num;
+      };
+
+      const formattedItems = (updatedInvoiceData.items || []).map(item => ({
+        ...item,
+        rate: toNum(item.rate),
+        quantity: toNum(item.quantity),
+        tax: toNum(item.tax),
+        amount: toNum(item.amount),
+        discount: toNum(item.discount)
+      }));
+
+      const formattedInvoice = {
+        ...updatedInvoiceData,
+        id: updatedInvoiceData.invoiceNumber || updatedInvoiceData.id,
+        dbId: updatedInvoiceData.id,
+        items: formattedItems,
+        amount: toNum(updatedInvoiceData.totalAmount || updatedInvoiceData.amount),
+        paid: toNum(updatedInvoiceData.amountPaid || updatedInvoiceData.paid),
+        companyId: updatedInvoiceData.companyId,
+        createdOn: updatedInvoiceData.invoiceDate ? new Date(updatedInvoiceData.invoiceDate).toLocaleDateString('en-GB') : 'N/A'
+      };
+
+      setInvoice(formattedInvoice);
+      setShowPaymentModal(false);
+      alert('Payment recorded successfully!');
+    } catch (error) {
+      console.error('Error saving payment:', error);
+      throw new Error(error.response?.data?.message || 'Failed to save payment');
     }
-
-    const newPayment = {
-      ...paymentDetails,
-      id: Date.now().toString(), // Simple ID generation
-      dateRecorded: new Date().toISOString()
-    };
-
-    const updatedInvoice = {
-      ...invoice,
-      paid: newPaidAmount,
-      status: newStatus,
-      payments: [...(invoice.payments || []), newPayment]
-    };
-
-    // Update local state
-    setInvoice(updatedInvoice);
-
-    // Update localStorage
-    const storedInvoices = localStorage.getItem('invoices');
-    if (storedInvoices) {
-      const invoices = JSON.parse(storedInvoices);
-      const updatedInvoices = invoices.map(inv =>
-        inv.id === invoice.id ? updatedInvoice : inv
-      );
-      localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
-    }
-
-    setShowPaymentModal(false);
   };
 
   const handleTemplateChange = (e) => {

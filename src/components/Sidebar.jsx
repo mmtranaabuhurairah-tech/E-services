@@ -9,6 +9,7 @@ import {
   File,
   Building2,
   Users,
+  Shield,
   ChevronDown,
 } from "lucide-react";
 
@@ -434,7 +435,83 @@ const Sidebar = ({ onExpandChange }) => {
                 </>
               )}
             </NavLink>
+          </SidebarItem>
 
+          {/* Users */}
+          <SidebarItem icon={Shield} text="Users" expanded={expanded}>
+            <NavLink
+              to="/user/crud"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? '#ffffff'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '4px',
+                        background: '#000',
+                      }}
+                    />
+                  )}
+                  <PlusCircle size={17} strokeWidth={2.5} />
+                  <span>Add User</span>
+                </>
+              )}
+            </NavLink>
+
+            <NavLink
+              to="/user/list"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive
+                  ? '#ffffff'
+                  : 'transparent',
+                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '4px',
+                        background: '#000',
+                      }}
+                    />
+                  )}
+                  <FolderOpen size={17} strokeWidth={2.5} />
+                  <span>User List</span>
+                </>
+              )}
+            </NavLink>
           </SidebarItem>
         </nav>
 
