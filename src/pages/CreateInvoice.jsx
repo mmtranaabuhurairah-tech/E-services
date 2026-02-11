@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { ArrowLeft, Palette, Settings, Edit2 } from 'lucide-react';
 import TemplateRegistry from '../components/TemplateRegistry';
 import { createInvoice, updateInvoice, fetchInvoiceById, fetchInvoices, fetchCompanies, fetchCustomers, fetchNextInvoiceNumber } from '../services/api';
+import { hasPermission } from '../utils/permissions';
 
 const InvoiceManagement = () => {
   // Check if we're in edit mode
@@ -16,6 +17,7 @@ const InvoiceManagement = () => {
   const [dueDate, setDueDate] = useState('');
   const [showDueDate, setShowDueDate] = useState(false);
   const [status, setStatus] = useState('draft');
+  const [databaseId, setDatabaseId] = useState(null);
   const [billedBy, setBilledBy] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState(''); // ← نیا فیلڈ: customer email
@@ -79,6 +81,17 @@ const InvoiceManagement = () => {
     // Load dropdown data
     loadCompanies();
     loadCustomers();
+
+    // Load selected template from gallery if exists
+    const storedTemplate = localStorage.getItem('selectedTemplateForInvoice');
+    if (storedTemplate && !isEditMode) {
+      try {
+        const tmpl = JSON.parse(storedTemplate);
+        if (tmpl.id) setTemplateId(tmpl.id);
+      } catch (e) {
+        console.error("Error parsing stored template:", e);
+      }
+    }
   }, [isEditMode, editInvoiceId]);
 
   const loadInvoiceForEdit = async (id) => {
@@ -106,6 +119,7 @@ const InvoiceManagement = () => {
           return '';
         };
 
+        setDatabaseId(invoiceToEdit.id);
         setInvoiceNumber(invoiceToEdit.invoiceNumber || invoiceToEdit.id); // Prefer invoiceNumber
         setReferenceNumber(invoiceToEdit.referenceNumber || '');
         setInvoiceDate(convertDateToInput(invoiceToEdit.invoiceDate) || '2025-03-25');
@@ -174,6 +188,12 @@ const InvoiceManagement = () => {
     try {
       const { data } = await fetchCompanies();
       setCompanies(data);
+
+      // Auto-select based on Navbar Switcher
+      const activeId = localStorage.getItem('activeCompanyId');
+      if (activeId && !isEditMode) {
+        handleCompanySelect(activeId, data);
+      }
     } catch (e) { console.error(e) }
   };
 
@@ -254,10 +274,11 @@ const InvoiceManagement = () => {
 
   // Removed localStorage fallback to prevent overwriting API data
 
-  const handleCompanySelect = (companyId) => {
+  const handleCompanySelect = (companyId, companyList = null) => {
     // Convert to number for comparison since established IDs are numbers
     const id = Number(companyId);
-    const company = companies.find(c => c.id === id);
+    const listToSearch = companyList || companies;
+    const company = listToSearch.find(c => c.id === id);
     setSelectedCompany(company);
 
     if (company) {
@@ -268,10 +289,10 @@ const InvoiceManagement = () => {
       setBilledBy(company.companyName);
 
       // Setup Bank Accounts
-      if (company.bankAccounts && company.bankAccounts.length > 0) {
-        setAvailableBankAccounts(company.bankAccounts);
+      if (company.banks && company.banks.length > 0) {
+        setAvailableBankAccounts(company.banks);
         // Default to first one formatted as string for the Invoice View to display
-        const acc = company.bankAccounts[0];
+        const acc = company.banks[0];
         setBankAccount(`${acc.bankName} - ${acc.accountNumber}`);
       } else {
         setAvailableBankAccounts([]);
@@ -293,10 +314,11 @@ const InvoiceManagement = () => {
       }
     } else {
       // Reset if cleared
-      setCompanyLogo('https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png');
+      setCompanyLogo('https://ui-avatars.com/api/?name=Company&background=000&color=fff');
       setAvailableBankAccounts([]);
       setAvailableSignatures([]);
       setSignatureUrl('');
+      setBilledBy('');
     }
   };
 
@@ -338,16 +360,7 @@ const InvoiceManagement = () => {
       };
 
       if (isEditMode) {
-        // We need the DB ID here, which might be in editInvoiceId if we passed it correctly
-        // Or we might need to look it up. Assuming editInvoiceId IS the DB ID or we handle it.
-        // If editInvoiceId is "INV0001", that's not the mongo ID. 
-        // We need to store the _id when we load it. 
-        // For now, let's assume updateInvoice handles lookup or we pass the right ID.
-        // Actually, fetchInvoiceById(editInvoiceId) would have worked if editInvoiceId was _id.
-        // If editInvoiceId is the string ID, we might have a problem. 
-        // But let's assume the user navigates with the real ID or we handle finding by string ID.
-
-        await updateInvoice(editInvoiceId, invoiceData);
+        await updateInvoice(databaseId || editInvoiceId, invoiceData);
         alert(`Invoice ${invoiceNumber} updated successfully!`);
       } else {
         await createInvoice(invoiceData);
@@ -361,8 +374,9 @@ const InvoiceManagement = () => {
 
     } catch (error) {
       console.error('Error saving invoice:', error);
-      const serverMsg = error.response?.data?.message || '';
-      alert(`Error saving invoice: ${serverMsg || error.message}`);
+      const serverMsg = error.response?.data?.message || error.response?.data?.error || '';
+      const validationErrors = error.response?.data?.errors ? JSON.stringify(error.response.data.errors) : '';
+      alert(`Error saving invoice: ${serverMsg || error.message} ${validationErrors}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -450,26 +464,6 @@ const InvoiceManagement = () => {
 
   return (
     <div className="p-4 bg-light min-vh-100">
-      <style>{`
-        .form-error { border-color: #dc3545 !important; }
-        .fade-in { animation: fadeIn 0.3s ease-in; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        
-        /* Monochrome Theme Overrides */
-        :root {
-          --primary-color: #000000;
-          --secondary-color: #333333;
-        }
-        .text-primary { color: #000 !important; }
-        .btn-primary { background-color: #000 !important; border-color: #000 !important; color: #fff !important; }
-        .btn-primary:hover { background-color: #333 !important; border-color: #333 !important; }
-        .btn-outline-primary { color: #000 !important; border-color: #000 !important; }
-        .btn-outline-primary:hover { background-color: #000 !important; color: #fff !important; }
-        .bg-primary { background-color: #000 !important; }
-        .bg-primary.bg-opacity-10 { background-color: rgba(0, 0, 0, 0.05) !important; }
-        .form-check-input:checked { background-color: #000 !important; border-color: #000 !important; }
-      `}</style>
-
       <div className="d-flex align-items-center gap-3 mb-4">
         <button
           className="btn btn-outline-secondary btn-sm"
@@ -482,7 +476,7 @@ const InvoiceManagement = () => {
         </h1>
       </div>
 
-      <div className="fade-in">
+      <div>
         {/* Header Section */}
         <div className="border-bottom mb-4 pb-3 bg-white p-3 rounded shadow-sm">
           <div className="row justify-content-between">
@@ -610,10 +604,13 @@ const InvoiceManagement = () => {
                       src={companyLogo}
                       alt="Company Logo"
                       style={{ maxHeight: '80px', width: 'auto' }}
-                      onError={(e) => e.target.src = 'https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png'}
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = 'https://ui-avatars.com/api/?name=Company&background=000&color=fff';
+                      }}
                     />
                     <p className="text-muted small mt-2 mb-0">
-                      {selectedCompany ? selectedCompany.businessName : 'Your Company Logo'}
+                      {selectedCompany ? selectedCompany.companyName : 'Your Company Logo'}
                     </p>
                   </div>
                 </div>
@@ -653,6 +650,7 @@ const InvoiceManagement = () => {
                           <option value="GBP">GBP - Pound</option>
                           <option value="INR">INR - Rupee</option>
                           <option value="JPY">JPY - Yen</option>
+                          <option value="PKR">PKR - Pakistani Rupee</option>
                         </select>
                       </div>
                     </div>
@@ -695,12 +693,19 @@ const InvoiceManagement = () => {
                       className={`form-select ${errors.billedBy ? 'form-error' : ''}`}
                       value={selectedCompany ? selectedCompany.id : ''}
                       onChange={(e) => handleCompanySelect(e.target.value)}
+                      disabled={!!localStorage.getItem('activeCompanyId')}
                     >
                       <option value="">Select Company</option>
                       {companies.map(company => (
                         <option key={company.id} value={company.id}>{company.companyName}</option>
                       ))}
                     </select>
+                    {localStorage.getItem('activeCompanyId') && (
+                      <div className="small text-muted mt-1">
+                        <i className="bi bi-info-circle me-1"></i>
+                        Business context locked by Header Switcher.
+                      </div>
+                    )}
                     {/* Hidden input to maintain billedBy state for validation if needed, 
                         though handleCompanySelect updates billedBy state variable too. 
                     */}
@@ -749,7 +754,7 @@ const InvoiceManagement = () => {
                     <ErrorMessage field="customerName" />
                   </div>
 
-                  {/* Customer Email فیلڈ
+                  {/* Customer Email Field */}
                   <div className="mb-3">
                     <label className="form-label fw-semibold">
                       Customer Email <span className="text-danger">*</span>
@@ -762,7 +767,7 @@ const InvoiceManagement = () => {
                       placeholder="customer@example.com"
                     />
                     <ErrorMessage field="customerEmail" />
-                  </div> */}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1227,20 +1232,22 @@ const InvoiceManagement = () => {
           >
             Cancel
           </button>
-          <button
-            className="btn btn-primary"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? (
-              <>
-                <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                {isEditMode ? 'Updating...' : 'Saving...'}
-              </>
-            ) : (
-              isEditMode ? 'Update Invoice' : 'Save Invoice'
-            )}
-          </button>
+          {(isEditMode ? hasPermission('invoices', 'update') : hasPermission('invoices', 'create')) && (
+            <button
+              className="btn btn-primary"
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <span className="spinner-border spinner-border-sm me-2" role="status"></span>
+                  {isEditMode ? 'Updating...' : 'Saving...'}
+                </>
+              ) : (
+                isEditMode ? 'Update Invoice' : 'Save Invoice'
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

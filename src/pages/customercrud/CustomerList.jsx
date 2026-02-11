@@ -9,12 +9,12 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
   // Filter customers
   const filteredCustomers = customers.filter(customer => {
     const matchesSearch = customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         customer.phone.includes(searchTerm) ||
-                         (customer.company && customer.company.toLowerCase().includes(searchTerm.toLowerCase()));
-    
+      customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.phone.includes(searchTerm) ||
+      (customer.company && customer.company.toLowerCase().includes(searchTerm.toLowerCase()));
+
     const matchesStatus = filterStatus === 'All' || customer.status === filterStatus;
-    
+
     return matchesSearch && matchesStatus;
   });
 
@@ -34,7 +34,7 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
   const getPageNumbers = () => {
     const pages = [];
     const maxVisible = 5;
-    
+
     if (totalPages <= maxVisible) {
       for (let i = 1; i <= totalPages; i++) {
         pages.push(i);
@@ -90,20 +90,24 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
         <div className="d-flex justify-content-between align-items-center mb-4">
           <div>
             <h1 className="h2 fw-bold text-dark mb-1">
-              <i className="bi bi-people-fill me-2" style={{color: '#438A7A'}}></i>
+              <i className="bi bi-people-fill me-2" style={{ color: '#438A7A' }}></i>
               Customer List
             </h1>
             <p className="text-muted mb-0">Total: {customers.length} customers</p>
           </div>
           <div className="d-flex gap-2">
-            <button onClick={onDownloadPDF} className="btn btn-success">
-              <i className="bi bi-download me-2"></i>
-              Export PDF
-            </button>
-            <button onClick={onAdd} className="btn" style={{backgroundColor: '#438A7A', color: 'white'}}>
-              <i className="bi bi-plus-circle me-2"></i>
-              Add Customer
-            </button>
+            {onDownloadPDF && (
+              <button onClick={onDownloadPDF} className="btn btn-success">
+                <i className="bi bi-download me-2"></i>
+                Export PDF
+              </button>
+            )}
+            {onAdd && (
+              <button onClick={onAdd} className="btn" style={{ backgroundColor: '#438A7A', color: 'white' }}>
+                <i className="bi bi-plus-circle me-2"></i>
+                Add Customer
+              </button>
+            )}
           </div>
         </div>
 
@@ -185,9 +189,9 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
             </span>
             <div className="d-flex align-items-center gap-2">
               <label className="mb-0 text-muted small">Show:</label>
-              <select 
-                className="form-select form-select-sm" 
-                style={{width: 'auto'}}
+              <select
+                className="form-select form-select-sm"
+                style={{ width: 'auto' }}
                 value={itemsPerPage}
                 onChange={(e) => {
                   setItemsPerPage(Number(e.target.value));
@@ -207,14 +211,14 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
             <table className="table table-hover align-middle mb-0">
               <thead className="table-light">
                 <tr>
-                  <th className="text-uppercase small fw-semibold" style={{width: '60px'}}>#</th>
-                  <th className="text-uppercase small fw-semibold" style={{width: '70px'}}>Profile</th>
+                  <th className="text-uppercase small fw-semibold" style={{ width: '60px' }}>#</th>
+                  <th className="text-uppercase small fw-semibold" style={{ width: '70px' }}>Profile</th>
                   <th className="text-uppercase small fw-semibold">Customer</th>
                   <th className="text-uppercase small fw-semibold">Contact</th>
                   <th className="text-uppercase small fw-semibold">Company</th>
                   <th className="text-uppercase small fw-semibold">Location</th>
-                  <th className="text-uppercase small fw-semibold" style={{width: '100px'}}>Status</th>
-                  <th className="text-uppercase small fw-semibold" style={{width: '180px'}}>Actions</th>
+                  <th className="text-uppercase small fw-semibold" style={{ width: '100px' }}>Status</th>
+                  <th className="text-uppercase small fw-semibold" style={{ width: '180px' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -233,8 +237,8 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
                       </td>
                       <td>
                         {customer.profilePicture ? (
-                          <img 
-                            src={customer.profilePicture} 
+                          <img
+                            src={customer.profilePicture}
                             alt={customer.name}
                             className="profile-img border"
                           />
@@ -266,48 +270,53 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
                         <div className="text-muted small">{customer.country || '-'}</div>
                       </td>
                       <td>
-                        <span className={`badge ${
-                          customer.status === 'Active' ? 'bg-success' : 
-                          customer.status === 'Inactive' ? 'bg-danger' : 
-                          'bg-warning'
-                        }`}>
+                        <span className={`badge ${customer.status === 'Active' ? 'bg-success' :
+                          customer.status === 'Inactive' ? 'bg-danger' :
+                            'bg-warning'
+                          }`}>
                           {customer.status}
                         </span>
                       </td>
                       <td>
                         <div className="d-flex gap-2">
-                          <button
-                            onClick={() => onDownloadSinglePDF(customer)}
-                            title="Download PDF"
-                            className="btn btn-sm btn-outline-success rounded-circle"
-                            style={{width: '36px', height: '36px'}}
-                          >
-                            <i className="bi bi-file-pdf-fill"></i>
-                          </button>
+                          {onDownloadSinglePDF && (
+                            <button
+                              onClick={() => onDownloadSinglePDF(customer)}
+                              title="Download PDF"
+                              className="btn btn-sm btn-outline-success rounded-circle"
+                              style={{ width: '36px', height: '36px' }}
+                            >
+                              <i className="bi bi-file-pdf-fill"></i>
+                            </button>
+                          )}
                           <button
                             onClick={() => onView(customer)}
                             title="View"
                             className="btn btn-sm btn-outline-info rounded-circle"
-                            style={{width: '36px', height: '36px'}}
+                            style={{ width: '36px', height: '36px' }}
                           >
                             <i className="bi bi-eye-fill"></i>
                           </button>
-                          <button
-                            onClick={() => onEdit(customer)}
-                            title="Edit"
-                            className="btn btn-sm btn-outline-primary rounded-circle"
-                            style={{width: '36px', height: '36px'}}
-                          >
-                            <i className="bi bi-pencil-fill"></i>
-                          </button>
-                          <button
-                            onClick={() => onDelete(customer.id)}
-                            title="Delete"
-                            className="btn btn-sm btn-outline-danger rounded-circle"
-                            style={{width: '36px', height: '36px'}}
-                          >
-                            <i className="bi bi-trash-fill"></i>
-                          </button>
+                          {onEdit && (
+                            <button
+                              onClick={() => onEdit(customer)}
+                              title="Edit"
+                              className="btn btn-sm btn-outline-primary rounded-circle"
+                              style={{ width: '36px', height: '36px' }}
+                            >
+                              <i className="bi bi-pencil-fill"></i>
+                            </button>
+                          )}
+                          {onDelete && (
+                            <button
+                              onClick={() => onDelete(customer.id)}
+                              title="Delete"
+                              className="btn btn-sm btn-outline-danger rounded-circle"
+                              style={{ width: '36px', height: '36px' }}
+                            >
+                              <i className="bi bi-trash-fill"></i>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -322,15 +331,15 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
               <nav>
                 <ul className="pagination justify-content-center mb-0">
                   <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                    <button 
-                      className="page-link" 
+                    <button
+                      className="page-link"
                       onClick={() => goToPage(currentPage - 1)}
                       disabled={currentPage === 1}
                     >
                       <i className="bi bi-chevron-left"></i>
                     </button>
                   </li>
-                  
+
                   {getPageNumbers().map((page, index) => (
                     page === '...' ? (
                       <li key={`ellipsis-${index}`} className="page-item disabled">
@@ -338,20 +347,20 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
                       </li>
                     ) : (
                       <li key={page} className={`page-item ${currentPage === page ? 'active' : ''}`}>
-                        <button 
-                          className="page-link" 
+                        <button
+                          className="page-link"
                           onClick={() => goToPage(page)}
-                          style={currentPage === page ? {backgroundColor: '#438A7A', borderColor: '#438A7A'} : {}}
+                          style={currentPage === page ? { backgroundColor: '#438A7A', borderColor: '#438A7A' } : {}}
                         >
                           {page}
                         </button>
                       </li>
                     )
                   ))}
-                  
+
                   <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                    <button 
-                      className="page-link" 
+                    <button
+                      className="page-link"
                       onClick={() => goToPage(currentPage + 1)}
                       disabled={currentPage === totalPages}
                     >

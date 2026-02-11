@@ -9,32 +9,33 @@ const {
     getUserStats,
     requestPasswordReset,
     resetPassword,
+    requestProfilePasswordChangeOTP,
     exportUserData
 } = require('../controllers/userController');
 
-const { protect } = require('../middleware/authMiddleware');
+const { protect, authorize } = require('../middleware/authMiddleware');
+const ROLES = require('../utils/roles');
 
-// Public routes for password reset (No protect middleware needed for request, but maybe yes? Usually public)
-// Wait, protect is applied globally below. We need to move these above or use different router.
-// Actually, requestPasswordReset is for forgot password (public). resetPassword is also public (with OTP).
-// So they should be defined BEFORE router.use(protect).
-
+// Public routes for password reset
 router.post('/request-reset', requestPasswordReset);
 router.post('/reset-password', resetPassword);
 
 // Protect all routes below
 router.use(protect);
 
-router.get('/stats', getUserStats);
-router.get('/export', exportUserData);
+router.post('/profile/request-otp', requestProfilePasswordChangeOTP);
+
+// High-level access (ADMIN and SUPER_ADMIN)
+router.get('/stats', authorize(ROLES.ADMIN, ROLES.SUPER_ADMIN), getUserStats);
+router.get('/export', authorize(ROLES.ADMIN, ROLES.SUPER_ADMIN), exportUserData);
 
 router.route('/')
-    .get(getUsers)
-    .post(createUser);
+    .get(authorize(ROLES.ADMIN, ROLES.SUPER_ADMIN), getUsers)
+    .post(authorize(ROLES.ADMIN, ROLES.SUPER_ADMIN), createUser);
 
 router.route('/:id')
-    .get(getUserById)
-    .put(updateUser)
-    .delete(deleteUser);
+    .get(getUserById) // Users can view profile, admins can view all
+    .put(updateUser)  // Users can update self, admins can update others
+    .delete(authorize(ROLES.SUPER_ADMIN), deleteUser); // Only SUPER_ADMIN can delete
 
 module.exports = router;

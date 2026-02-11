@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { User, Mail, Shield, Plus, Search, MoreVertical, Edit2, Trash2, X, Key } from "lucide-react";
 import { fetchUsers, deleteUser } from "../../services/api";
+import { hasPermission } from "../../utils/permissions";
 
 const UserList = ({ onEdit, onAdd }) => {
     const [users, setUsers] = useState([]);
@@ -15,7 +16,14 @@ const UserList = ({ onEdit, onAdd }) => {
     const loadUsers = async () => {
         try {
             const { data } = await fetchUsers();
-            setUsers(data);
+            // Sort: SUPER_ADMIN first, then ADMIN, then USER, then by date
+            const rolePriority = { 'SUPER_ADMIN': 3, 'ADMIN': 2, 'USER': 1 };
+            const sortedData = data.sort((a, b) => {
+                const priorityDiff = (rolePriority[b.role] || 0) - (rolePriority[a.role] || 0);
+                if (priorityDiff !== 0) return priorityDiff;
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+            setUsers(sortedData);
         } catch (error) {
             console.error("Error fetching users:", error);
         } finally {
@@ -36,12 +44,12 @@ const UserList = ({ onEdit, onAdd }) => {
 
     const filteredUsers = users.filter(
         (u) =>
-            u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            u.email.toLowerCase().includes(searchTerm.toLowerCase())
+            (u.name?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
+            (u.email?.toLowerCase() || "").includes(searchTerm.toLowerCase())
     );
 
     return (
-        <div className="card border-0 shadow-sm animate-in fade-in duration-500">
+        <div className="card border-0 shadow-sm">
             <div className="card-header bg-white py-3 border-0">
                 <div className="row align-items-center g-3">
                     <div className="col-md-6">
@@ -63,9 +71,11 @@ const UserList = ({ onEdit, onAdd }) => {
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
                         </div>
-                        <button className="btn btn-primary d-flex align-items-center gap-2 px-4 shadow-sm" onClick={onAdd}>
-                            <Plus size={18} /> Add User
-                        </button>
+                        {hasPermission('users', 'create') && (
+                            <button className="btn btn-primary d-flex align-items-center gap-2 px-4 shadow-sm" onClick={onAdd}>
+                                <Plus size={18} /> Add User
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
@@ -77,14 +87,15 @@ const UserList = ({ onEdit, onAdd }) => {
                             <tr>
                                 <th className="ps-4 py-3">User</th>
                                 <th className="py-3">Email</th>
-                                <th className="py-3">Created On</th>
+                                <th className="py-3">Role</th>
+                                <th className="py-3">Assigned Companies</th>
                                 <th className="py-3 text-end pe-4">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {loading ? (
                                 <tr>
-                                    <td colSpan="4" className="text-center py-5">
+                                    <td colSpan="5" className="text-center py-5">
                                         <div className="spinner-border text-primary" role="status">
                                             <span className="visually-hidden">Loading...</span>
                                         </div>
@@ -92,7 +103,7 @@ const UserList = ({ onEdit, onAdd }) => {
                                 </tr>
                             ) : filteredUsers.length === 0 ? (
                                 <tr>
-                                    <td colSpan="4" className="text-center py-5">
+                                    <td colSpan="5" className="text-center py-5">
                                         <div className="text-muted">
                                             <User size={48} className="mb-2 opacity-25" />
                                             <p className="mb-0">No users found</p>
@@ -116,33 +127,79 @@ const UserList = ({ onEdit, onAdd }) => {
                                                 {user.email}
                                             </div>
                                         </td>
-                                        <td className="py-3 text-muted">
-                                            {new Date(user.createdAt).toLocaleDateString('en-GB')}
+                                        <td className="py-3">
+                                            <span className={`badge ${user.role === 'SUPER_ADMIN' ? 'bg-danger' :
+                                                user.role === 'ADMIN' ? 'bg-warning text-dark' :
+                                                    'bg-secondary'
+                                                } px-3 py-2`}>
+                                                {user.role === 'SUPER_ADMIN' && '👑 '}
+                                                {user.role === 'ADMIN' && '👨‍💼 '}
+                                                {user.role === 'USER' && '👤 '}
+                                                {user.role || 'USER'}
+                                            </span>
+                                        </td>
+                                        <td className="py-3">
+                                            <div className="d-flex flex-wrap gap-1">
+                                                {user.role === 'SUPER_ADMIN' ? (
+                                                    <span className="badge bg-dark rounded-pill" style={{ fontSize: '0.65rem' }}>ALL ACCESS</span>
+                                                ) : (() => {
+                                                    const perms = typeof user.permissions === 'string' ?
+                                                        JSON.parse(user.permissions || '{}') :
+                                                        (user.permissions || {});
+
+                                                    return perms.accessibleCompanies?.length > 0 ? (
+                                                        <span className="badge bg-light text-dark border rounded-pill" style={{ fontSize: '0.65rem' }}>
+                                                            {perms.accessibleCompanies.length} Business(es)
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-muted small">None</span>
+                                                    );
+                                                })()}
+                                            </div>
                                         </td>
                                         <td className="text-end pe-4 py-3">
-                                            <div className="dropdown d-inline-block">
-                                                <button
-                                                    className="btn btn-sm btn-light rounded-circle p-2"
-                                                    onClick={() => setOpenDropdownId(openDropdownId === user.id ? null : user.id)}
-                                                >
-                                                    <MoreVertical size={16} />
-                                                </button>
-                                                {openDropdownId === user.id && (
-                                                    <ul className="dropdown-menu dropdown-menu-end show shadow-lg border-0 animate-in fade-in slide-in-from-top-2" style={{ position: 'absolute', right: 0, zIndex: 1000 }}>
-                                                        <li>
-                                                            <button className="dropdown-item d-flex align-items-center gap-2 py-2" onClick={() => onEdit(user)}>
-                                                                <Edit2 size={14} className="text-primary" /> Edit User
-                                                            </button>
-                                                        </li>
-                                                        <li><hr className="dropdown-divider opacity-50" /></li>
-                                                        <li>
-                                                            <button className="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" onClick={() => handleDelete(user.id)}>
-                                                                <Trash2 size={14} /> Delete User
-                                                            </button>
-                                                        </li>
-                                                    </ul>
-                                                )}
-                                            </div>
+                                            {/* Logic to hide actions: 
+                                                - If I am ADMIN, I cannot touch SUPER_ADMIN or other ADMINs (except maybe myself, but this is a list)
+                                                - If I am SUPER_ADMIN, I can touch everyone
+                                            */}
+                                            {(
+                                                // If I am SUPER_ADMIN, show actions for everyone
+                                                (localStorage.getItem('role') === 'SUPER_ADMIN') ||
+                                                // If I am ADMIN, only show actions for USER
+                                                (localStorage.getItem('role') === 'ADMIN' && user.role === 'USER')
+                                            ) ? (
+                                                <div className="dropdown d-inline-block">
+                                                    <button
+                                                        className="btn btn-sm btn-light rounded-circle p-2"
+                                                        onClick={() => setOpenDropdownId(openDropdownId === user.id ? null : user.id)}
+                                                    >
+                                                        <MoreVertical size={16} />
+                                                    </button>
+                                                    {openDropdownId === user.id && (
+                                                        <ul className="dropdown-menu dropdown-menu-end show shadow-lg border-0" style={{ position: 'absolute', right: 0, zIndex: 1000 }}>
+                                                            {hasPermission('users', 'update') && (
+                                                                <li>
+                                                                    <button className="dropdown-item d-flex align-items-center gap-2 py-2" onClick={() => onEdit(user)}>
+                                                                        <Edit2 size={14} className="text-primary" /> Edit User
+                                                                    </button>
+                                                                </li>
+                                                            )}
+                                                            {hasPermission('users', 'delete') && (
+                                                                <>
+                                                                    <li><hr className="dropdown-divider opacity-50" /></li>
+                                                                    <li>
+                                                                        <button className="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" onClick={() => handleDelete(user.id)}>
+                                                                            <Trash2 size={14} /> Delete User
+                                                                        </button>
+                                                                    </li>
+                                                                </>
+                                                            )}
+                                                        </ul>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <span className="text-muted small fst-italic">Protected</span>
+                                            )}
                                         </td>
                                     </tr>
                                 ))

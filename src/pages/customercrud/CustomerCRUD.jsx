@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import CustomerList from './CustomerList';
 import CustomerForm from './CustomerForm';
 import CustomerView from './CustomerView';
-
 import { fetchCustomers, createCustomer, updateCustomer, deleteCustomer } from '../../services/api';
+import { hasPermission } from '../../utils/permissions';
 
-export default function CustomerCRUD() {
+export default function CustomerCRUD({ initialView = 'list' }) {
   const [customers, setCustomers] = useState([]);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -27,7 +28,7 @@ export default function CustomerCRUD() {
     }
   };
 
-  const [currentScreen, setCurrentScreen] = useState('list');
+  const [currentScreen, setCurrentScreen] = useState(initialView);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
@@ -569,12 +570,12 @@ export default function CustomerCRUD() {
             {currentScreen === 'list' && (
               <CustomerList
                 customers={customers}
-                onAdd={handleAdd}
-                onEdit={handleEdit}
-                onView={handleView}
-                onDelete={handleDelete}
-                onDownloadPDF={handleDownloadPDF}
-                onDownloadSinglePDF={handleDownloadSingleCustomerPDF}
+                onAdd={hasPermission('customers', 'create') ? handleAdd : null}
+                onEdit={hasPermission('customers', 'update') ? handleEdit : null}
+                onView={hasPermission('customers', 'read') ? handleView : null}
+                onDelete={hasPermission('customers', 'delete') ? handleDelete : null}
+                onDownloadPDF={hasPermission('customers', 'read') ? handleDownloadPDF : null}
+                onDownloadSinglePDF={hasPermission('customers', 'read') ? handleDownloadSingleCustomerPDF : null}
               />
             )}
 
@@ -591,8 +592,8 @@ export default function CustomerCRUD() {
             {currentScreen === 'view' && (
               <CustomerView
                 customer={selectedCustomer}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
+                onEdit={hasPermission('customers', 'update') ? handleEdit : null}
+                onDelete={hasPermission('customers', 'delete') ? handleDelete : null}
                 onBack={handleCancel}
               />
             )}

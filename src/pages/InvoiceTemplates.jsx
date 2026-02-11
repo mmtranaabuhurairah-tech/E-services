@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
 import { Eye, Star, X, Check, Upload } from 'lucide-react';
 import TemplateRegistry from '../components/TemplateRegistry';
+import { hasPermission } from '../utils/permissions';
 
 const dummyInvoice = {
   id: 'INV-TEMP',
@@ -38,6 +38,7 @@ const InvoiceTemplates = () => {
   const [showModal, setShowModal] = useState(false);
   const [showSelectionModal, setShowSelectionModal] = useState(false);
   const [activeTemplateId, setActiveTemplateId] = useState(null);
+  const [selectedForUse, setSelectedForUse] = useState(null);
 
   // Upload Template States
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -202,14 +203,16 @@ const InvoiceTemplates = () => {
                   <h3 className="mb-0 fw-bold">Invoice Templates</h3>
                   <p className="text-muted mb-0 small">Choose from our collection of professional invoice templates</p>
                 </div>
-                <button
-                  className="btn btn-dark d-flex align-items-center gap-2 px-4 shadow-sm"
-                  style={{ borderRadius: '10px' }}
-                  onClick={() => setShowUploadModal(true)}
-                >
-                  <Upload size={18} />
-                  <span>Upload Design</span>
-                </button>
+                {hasPermission('invoices', 'update') && (
+                  <button
+                    className="btn btn-dark d-flex align-items-center gap-2 px-4 shadow-sm"
+                    style={{ borderRadius: '10px' }}
+                    onClick={() => setShowUploadModal(true)}
+                  >
+                    <Upload size={18} />
+                    <span>Upload Design</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -270,29 +273,33 @@ const InvoiceTemplates = () => {
                           left: 0,
                           zIndex: 10
                         }}>
-                          <button
-                            className="btn btn-primary shadow-sm"
-                            style={{ borderRadius: '50%', width: '45px', height: '45px' }}
-                            onClick={() => handleViewTemplate(template)}
-                            title="Preview Full Screen"
-                          >
-                            <Eye size={20} />
-                          </button>
+                          {hasPermission('invoices', 'read') && (
+                            <button
+                              className="btn btn-primary shadow-sm"
+                              style={{ borderRadius: '50%', width: '45px', height: '45px' }}
+                              onClick={() => handleViewTemplate(template)}
+                              title="Preview Full Screen"
+                            >
+                              <Eye size={20} />
+                            </button>
+                          )}
 
-                          <button
-                            className="btn btn-success shadow-sm"
-                            style={{ borderRadius: '50%', width: '45px', height: '45px' }}
-                            onClick={() => handleSelectTemplate(template)}
-                            title="Use This Template"
-                          >
-                            <Check size={20} />
-                          </button>
+                          {hasPermission('invoices', 'create') && (
+                            <button
+                              className="btn btn-success shadow-sm"
+                              style={{ borderRadius: '50%', width: '45px', height: '45px' }}
+                              onClick={() => handleSelectTemplate(template)}
+                              title="Use This Template"
+                            >
+                              <Check size={20} />
+                            </button>
+                          )}
                         </div>
                       </div>
 
-                      <div className="d-flex justify-content-between align-items-center mt-2 px-2 pb-1">
+                      <div className="d-flex justify-content-between align-items-center mt-3 px-3 pb-3">
                         <div style={{ flex: 1 }}>
-                          <div className="fw-semibold small text-dark">
+                          <div className="fw-bold text-dark" style={{ fontSize: '0.9rem' }}>
                             {template.name}
                           </div>
                           {template.date && (
@@ -301,14 +308,14 @@ const InvoiceTemplates = () => {
                             </div>
                           )}
                         </div>
-                        <div className="d-flex gap-1 align-items-center">
-                          {template.isUserUploaded && (
+                        <div className="d-flex gap-2 align-items-center">
+                          {template.isUserUploaded && hasPermission('invoices', 'update') && (
                             <button
-                              className="btn btn-sm p-0 text-danger border-0 bg-transparent me-1"
+                              className="btn btn-outline-danger btn-sm p-1 border-0"
                               onClick={() => deleteUserTemplate(template.id)}
                               title="Delete Template"
                             >
-                              <X size={16} />
+                              <X size={18} />
                             </button>
                           )}
                           <button
@@ -323,20 +330,27 @@ const InvoiceTemplates = () => {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              borderRadius: '50%',
-                              transition: 'background-color 0.2s'
                             }}
-                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8f9fa'}
-                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                           >
                             <Star
-                              size={18}
+                              size={20}
                               fill={favorites.includes(template.id) ? '#ffc107' : 'none'}
                               color={favorites.includes(template.id) ? '#ffc107' : '#6c757d'}
                             />
                           </button>
                         </div>
                       </div>
+                      {hasPermission('invoices', 'create') && (
+                        <div className="px-3 pb-3">
+                          <button
+                            className={`btn w-100 fw-bold shadow-sm ${activeTemplateId === template.id ? 'btn-success' : 'btn-dark'}`}
+                            onClick={() => handleSelectTemplate(template)}
+                            style={{ borderRadius: '8px' }}
+                          >
+                            {activeTemplateId === template.id ? 'Active Template' : 'Select Template'}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -583,7 +597,9 @@ const InvoiceTemplates = () => {
 
       <style jsx>{`
         .card {
-          transition: all 0.3s;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          border-radius: 12px;
+          overflow: hidden;
         }
 
         .card:hover .template-overlay {
@@ -591,18 +607,28 @@ const InvoiceTemplates = () => {
         }
 
         .active-template-card {
-          border: 2px solid #198754 !important; /* Success green border */
-          box-shadow: 0 0 15px rgba(25, 135, 84, 0.2) !important;
+          border: 2px solid #198754 !important;
+          box-shadow: 0 8px 24px rgba(25, 135, 84, 0.15) !important;
         }
 
         .card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+          transform: translateY(-8px);
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1) !important;
+        }
+
+        .btn-dark {
+          transition: all 0.2s;
+        }
+
+        .btn-dark:hover {
+          background-color: #333;
+          transform: scale(1.02);
         }
 
         .badge {
           font-size: 0.7em;
-          padding: 0.25em 0.6em;
+          padding: 0.4em 0.8em;
+          border-radius: 6px;
         }
       `}</style>
     </>

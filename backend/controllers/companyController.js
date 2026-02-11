@@ -6,8 +6,22 @@ const Bank = require('../models/Bank');
 // @access  Private
 const getCompanies = async (req, res) => {
     try {
+        const { Op } = require('sequelize');
+        let where = {};
+
+        // If not SUPER_ADMIN, filter by associated user or explicitly allowed IDs
+        if (req.user.role !== 'SUPER_ADMIN') {
+            const accessibleIds = req.user.permissions?.accessibleCompanies || [];
+            where = {
+                [Op.or]: [
+                    { userId: req.user.id }, // Owned companies
+                    { id: { [Op.in]: accessibleIds } } // Specifically assigned companies
+                ]
+            };
+        }
+
         const companies = await Company.findAll({
-            where: { userId: req.user.id },
+            where,
             order: [['createdAt', 'DESC']],
             include: [{ model: Bank, as: 'banks' }]
         });
@@ -22,14 +36,28 @@ const getCompanies = async (req, res) => {
 // @access  Private
 const getCompanyById = async (req, res) => {
     try {
+        const { Op } = require('sequelize');
+        let where = { id: req.params.id };
+
+        if (req.user.role !== 'SUPER_ADMIN') {
+            const accessibleIds = req.user.permissions?.accessibleCompanies || [];
+            where = {
+                id: req.params.id,
+                [Op.or]: [
+                    { userId: req.user.id },
+                    { id: { [Op.in]: accessibleIds } }
+                ]
+            };
+        }
+
         const company = await Company.findOne({
-            where: { id: req.params.id, userId: req.user.id },
+            where,
             include: [{ model: Bank, as: 'banks' }]
         });
         if (company) {
             res.json(company);
         } else {
-            res.status(404).json({ message: 'Company not found' });
+            res.status(404).json({ message: 'Company not found or access denied' });
         }
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -79,9 +107,21 @@ const createCompany = async (req, res) => {
 // @access  Private
 const updateCompany = async (req, res) => {
     try {
-        const company = await Company.findOne({
-            where: { id: req.params.id, userId: req.user.id }
-        });
+        const { Op } = require('sequelize');
+        let where = { id: req.params.id };
+
+        if (req.user.role !== 'SUPER_ADMIN') {
+            const accessibleIds = req.user.permissions?.accessibleCompanies || [];
+            where = {
+                id: req.params.id,
+                [Op.or]: [
+                    { userId: req.user.id },
+                    { id: { [Op.in]: accessibleIds } }
+                ]
+            };
+        }
+
+        const company = await Company.findOne({ where });
 
         if (company) {
             const { bankAccounts, ...companyData } = req.body;
@@ -122,9 +162,21 @@ const updateCompany = async (req, res) => {
 // @access  Private
 const deleteCompany = async (req, res) => {
     try {
-        const company = await Company.findOne({
-            where: { id: req.params.id, userId: req.user.id }
-        });
+        const { Op } = require('sequelize');
+        let where = { id: req.params.id };
+
+        if (req.user.role !== 'SUPER_ADMIN') {
+            const accessibleIds = req.user.permissions?.accessibleCompanies || [];
+            where = {
+                id: req.params.id,
+                [Op.or]: [
+                    { userId: req.user.id },
+                    { id: { [Op.in]: accessibleIds } }
+                ]
+            };
+        }
+
+        const company = await Company.findOne({ where });
 
         if (company) {
             // Banks will be deleted automatically due to generic ON DELETE CASCADE or we can force it conceptually, 

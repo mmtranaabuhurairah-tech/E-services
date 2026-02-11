@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Role - E-Services</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; margin-bottom: 20px; }
+        .info { 
+            background: #e3f2fd; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin: 10px 0;
+            border-left: 4px solid #2196F3;
+        }
+        .success { 
+            background: #e8f5e9; 
+            border-left-color: #4CAF50; 
+        }
+        .error { 
+            background: #ffebee; 
+            border-left-color: #f44336; 
+        }
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #1976D2; }
+        .danger { background: #f44336; }
+        .danger:hover { background: #d32f2f; }
+        pre {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🔍 E-Services Role Checker</h1>
+        
+        <div id="status"></div>
+        
+        <h3>Actions:</h3>
+        <button onclick="checkRole()">🔄 Refresh Status</button>
+        <button onclick="setRole('SUPER_ADMIN')">👑 Set SUPER_ADMIN</button>
+        <button onclick="setRole('ADMIN')">👨‍💼 Set ADMIN</button>
+        <button onclick="setRole('USER')">👤 Set USER</button>
+        <button class="danger" onclick="clearAll()">🗑️ Clear All Data</button>
+        
+        <h3>Manual Fix:</h3>
+        <pre>// Open browser console (F12) and run:
+localStorage.setItem('role', 'SUPER_ADMIN');
+window.location.reload();</pre>
+    </div>
+
+    <script>
+        function checkRole() {
+            const token = localStorage.getItem('token');
+            const role = localStorage.getItem('role');
+            const user = localStorage.getItem('user');
+            
+            let html = '<h3>Current Status:</h3>';
+            
+            // Check Token
+            if (token) {
+                html += '<div class="info success">✅ Token: Found</div>';
+            } else {
+                html += '<div class="info error">❌ Token: Not Found (Please login)</div>';
+            }
+            
+            // Check Role
+            if (role) {
+                html += `<div class="info success">✅ Role: <strong>${role}</strong></div>`;
+                
+                if (role === 'SUPER_ADMIN' || role === 'ADMIN') {
+                    html += '<div class="info success">✅ Users section should be visible!</div>';
+                } else {
+                    html += '<div class="info">ℹ️ Users section hidden (USER role)</div>';
+                }
+            } else {
+                html += '<div class="info error">❌ Role: Not Set</div>';
+                html += '<div class="info error">⚠️ This is the problem! Click "Set SUPER_ADMIN" below.</div>';
+            }
+            
+            // Check User Data
+            if (user) {
+                try {
+                    const userData = JSON.parse(user);
+                    html += '<div class="info">📋 User Data:</div>';
+                    html += `<pre>${JSON.stringify(userData, null, 2)}</pre>`;
+                } catch (e) {
+                    html += '<div class="info error">❌ User data is corrupted</div>';
+                }
+            }
+            
+            document.getElementById('status').innerHTML = html;
+        }
+        
+        function setRole(role) {
+            localStorage.setItem('role', role);
+            alert(`✅ Role set to: ${role}\n\nPage will reload now.`);
+            window.location.reload();
+        }
+        
+        function clearAll() {
+            if (confirm('⚠️ This will logout you. Continue?')) {
+                localStorage.clear();
+                alert('✅ All data cleared. Please login again.');
+                window.location.href = '/login';
+            }
+        }
+        
+        // Auto-check on load
+        checkRole();
+    </script>
+</body>
+</html>

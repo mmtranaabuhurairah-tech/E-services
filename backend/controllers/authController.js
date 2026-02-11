@@ -56,6 +56,7 @@ const registerUser = async (req, res) => {
             user.cnic = cnic;
             user.otp = otp;
             user.otpExpires = otpExpires;
+            user.role = 'SUPER_ADMIN'; // Update role just in case
             await user.save();
 
             // Send OTP Email
@@ -94,7 +95,8 @@ const registerUser = async (req, res) => {
             cnic,
             otp,
             otpExpires,
-            isVerified: false
+            isVerified: false,
+            role: 'SUPER_ADMIN' // Force all new public registrations to be SUPER_ADMIN
         });
 
         if (user) {
@@ -155,6 +157,7 @@ const verifyOTP = async (req, res) => {
                 _id: user.id,
                 name: user.name,
                 email: user.email,
+                role: user.role,
                 token: generateToken(user.id),
                 message: 'Account verified successfully'
             });
@@ -178,13 +181,28 @@ const loginUser = async (req, res) => {
 
         if (user && (await bcrypt.compare(password, user.password))) {
             if (!user.isVerified) {
-                return res.status(400).json({ message: 'Please verify your email address first.' });
+                // Check if grace period (24 hours) has expired
+                const oneDayInMs = 24 * 60 * 60 * 1000;
+                const timeSinceCreation = Date.now() - new Date(user.createdAt).getTime();
+
+                if (timeSinceCreation > oneDayInMs) {
+                    return res.status(403).json({
+                        message: 'Account suspended. Please verify your email to access your account.',
+                        requiresVerification: true,
+                        email: user.email // Send back email to help frontend redirect
+                    });
+                }
+
+                // If within grace period, allow login but with warning flag
             }
             res.json({
                 _id: user.id, // Keeping _id for frontend compatibility
                 name: user.name,
                 email: user.email,
+                role: user.role,
                 token: generateToken(user.id),
+                permissions: user.permissions, // Send permissions to frontend
+                requiresVerification: !user.isVerified
             });
         } else {
             res.status(400).json({ message: 'Invalid credentials' });

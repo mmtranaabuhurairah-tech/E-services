@@ -36,6 +36,27 @@ const User = sequelize.define('User', {
     isVerified: {
         type: DataTypes.BOOLEAN,
         defaultValue: false
+    },
+    role: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: 'USER',
+        validate: {
+            isIn: [['USER', 'ADMIN', 'SUPER_ADMIN']]
+        }
+    },
+    permissions: {
+        type: DataTypes.JSON,
+        defaultValue: {
+            // Module-level permissions
+            companies: { create: true, read: true, update: true, delete: false },
+            customers: { create: true, read: true, update: true, delete: false },
+            invoices: { create: true, read: true, update: true, delete: false },
+            payments: { create: true, read: true, update: true, delete: false },
+            // Data-level access (IDs allowed)
+            accessibleCompanies: [], // Array of Company IDs
+            accessibleCustomers: []  // Array of Customer IDs
+        }
     }
 }, {
     timestamps: true

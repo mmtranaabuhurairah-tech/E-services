@@ -10,7 +10,7 @@ const Invoice = sequelize.define('Invoice', {
     invoiceNumber: {
         type: DataTypes.STRING,
         allowNull: false,
-        unique: true
+        unique: false
     },
     referenceNumber: DataTypes.STRING,
     invoiceDate: DataTypes.DATEONLY,
@@ -58,7 +58,11 @@ const Invoice = sequelize.define('Invoice', {
     recurringInterval: DataTypes.STRING,
 
     // Metadata
-    userId: DataTypes.INTEGER
+    userId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        unique: false
+    }
 
 }, {
     timestamps: true

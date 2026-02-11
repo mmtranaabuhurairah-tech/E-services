@@ -23,6 +23,7 @@ const Login = () => {
             const { data } = await login(formData);
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data));
+            localStorage.setItem('role', data.role || 'USER');
             navigate('/');
             window.location.reload(); // To update app state if needed
         } catch (err) {
@@ -63,6 +64,11 @@ const Login = () => {
                     <button type="submit" className="btn btn-primary w-100" disabled={loading}>
                         {loading ? 'Logging in...' : 'Login'}
                     </button>
+                    <div className="text-center mt-3">
+                        <Link to="/forgot-password" style={{ fontSize: '0.85rem', textDecoration: 'none' }}>
+                            Forgot Password?
+                        </Link>
+                    </div>
                 </form>
                 <p className="mt-3 text-center">
                     Don't have an account? <Link to="/register">Register</Link>

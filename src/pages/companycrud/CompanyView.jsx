@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function CompanyView({ company, onEdit, onBack }) {
+export default function CompanyView({ company, onEdit, onDelete, onBack }) {
   if (!company) return null;
 
   const primaryColor = '#438A7A';
@@ -15,9 +15,16 @@ export default function CompanyView({ company, onEdit, onBack }) {
             Company Details
           </h1>
           <div className="d-flex gap-2">
-            <button onClick={() => onEdit(company)} className="btn btn-warning">
-              <i className="bi bi-pencil-fill me-2"></i>Edit
-            </button>
+            {onEdit && (
+              <button onClick={() => onEdit(company)} className="btn btn-warning">
+                <i className="bi bi-pencil-fill me-2"></i>Edit
+              </button>
+            )}
+            {onDelete && (
+              <button onClick={() => onDelete(company._id || company.id)} className="btn btn-danger">
+                <i className="bi bi-trash-fill me-2"></i>Delete
+              </button>
+            )}
             <button onClick={onBack} className="btn btn-secondary">
               <i className="bi bi-arrow-left me-2"></i>Back
             </button>
@@ -259,53 +266,59 @@ export default function CompanyView({ company, onEdit, onBack }) {
                     </h5>
                   </div>
                   <div className="card-body">
-                    {(!company.bankAccounts || company.bankAccounts.length === 0) ? (
-                      <p className="text-muted mb-0">No bank accounts added.</p>
-                    ) : (
-                      <div className="d-flex flex-column gap-4">
-                        {company.bankAccounts.map((account, index) => (
-                          <div key={index} className={index > 0 ? "pt-3 border-top" : ""}>
-                            {company.bankAccounts.length > 1 && (
-                              <h6 className="text-primary mb-3 small fw-bold">Account #{index + 1}</h6>
-                            )}
-                            <div className="d-flex flex-column gap-2">
-                              <div>
-                                <small className="text-muted d-block">Bank Name</small>
-                                <strong>{account.bankName || 'N/A'}</strong>
+                    {(() => {
+                      const banks = company.banks || (typeof company.bankAccounts === 'string' ? JSON.parse(company.bankAccounts || '[]') : (company.bankAccounts || []));
+
+                      if (banks.length === 0) {
+                        return <p className="text-muted mb-0">No bank accounts added.</p>;
+                      }
+
+                      return (
+                        <div className="d-flex flex-column gap-4">
+                          {banks.map((account, index) => (
+                            <div key={index} className={index > 0 ? "pt-3 border-top" : ""}>
+                              {banks.length > 1 && (
+                                <h6 className="text-primary mb-3 small fw-bold">Account #{index + 1}</h6>
+                              )}
+                              <div className="d-flex flex-column gap-2">
+                                <div>
+                                  <small className="text-muted d-block">Bank Name</small>
+                                  <strong>{account.bankName || 'N/A'}</strong>
+                                </div>
+                                <div>
+                                  <small className="text-muted d-block">Account Number</small>
+                                  <strong>{account.accountNumber || 'N/A'}</strong>
+                                </div>
+                                {account.iban && (
+                                  <div>
+                                    <small className="text-muted d-block">IBAN</small>
+                                    <strong>{account.iban}</strong>
+                                  </div>
+                                )}
+                                {account.swiftCode && (
+                                  <div>
+                                    <small className="text-muted d-block">SWIFT Code</small>
+                                    <strong>{account.swiftCode}</strong>
+                                  </div>
+                                )}
+                                {account.routingNumber && (
+                                  <div>
+                                    <small className="text-muted d-block">Routing Number</small>
+                                    <strong>{account.routingNumber}</strong>
+                                  </div>
+                                )}
+                                {account.bankBranch && (
+                                  <div>
+                                    <small className="text-muted d-block">Branch</small>
+                                    <strong>{account.bankBranch}</strong>
+                                  </div>
+                                )}
                               </div>
-                              <div>
-                                <small className="text-muted d-block">Account Number</small>
-                                <strong>{account.accountNumber || 'N/A'}</strong>
-                              </div>
-                              {account.iban && (
-                                <div>
-                                  <small className="text-muted d-block">IBAN</small>
-                                  <strong>{account.iban}</strong>
-                                </div>
-                              )}
-                              {account.swiftCode && (
-                                <div>
-                                  <small className="text-muted d-block">SWIFT Code</small>
-                                  <strong>{account.swiftCode}</strong>
-                                </div>
-                              )}
-                              {account.routingNumber && (
-                                <div>
-                                  <small className="text-muted d-block">Routing Number</small>
-                                  <strong>{account.routingNumber}</strong>
-                                </div>
-                              )}
-                              {account.bankBranch && (
-                                <div>
-                                  <small className="text-muted d-block">Branch</small>
-                                  <strong>{account.bankBranch}</strong>
-                                </div>
-                              )}
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>

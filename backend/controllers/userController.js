@@ -37,8 +37,11 @@ const getUserById = async (req, res) => {
 // @desc    Create a user
 // @route   POST /api/users
 // @access  Private
+// @desc    Create a user
+// @route   POST /api/users
+// @access  Private
 const createUser = async (req, res) => {
-    const { name, email, password } = req.body;
+    const { name, email, password, phoneNumber, address, city, country, cnic, role, permissions } = req.body;
 
     try {
         const userExists = await User.findOne({ where: { email } });
@@ -49,11 +52,39 @@ const createUser = async (req, res) => {
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
+        // Generate OTP
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
         const user = await User.create({
             name,
             email,
-            password: hashedPassword
+            password: hashedPassword,
+            phoneNumber,
+            address,
+            city,
+            country,
+            cnic,
+            role: role || 'USER',
+            permissions: permissions, // Save custom permissions
+            isVerified: false, // Must verify email even if admin created
+            otp: otp,
+            otpExpires: otpExpires
         });
+
+        // Send OTP Email
+        const sendEmail = require('../utils/emailService');
+        try {
+            await sendEmail({
+                email: user.email,
+                subject: 'Verify your E-Services Account',
+                message: `You have been registered. Your verification code is ${otp}. Please verify within 24 hours to avoid account suspension.`,
+                html: `<h3>Welcome to E-Services</h3><p>Your account has been created.</p><h4>Verification Code: ${otp}</h4><p>Please login and verify your account. You have a 24-hour grace period before account suspension.</p>`
+            });
+        } catch (emailError) {
+            console.error('Failed to send welcome email:', emailError);
+            // Don't fail the request, just log it. Admin can tell user the OTP or resend.
+        }
 
         const createdUser = await User.findByPk(user.id, {
             attributes: { exclude: ['password'] }
@@ -69,7 +100,7 @@ const createUser = async (req, res) => {
 // @route   PUT /api/users/:id
 // @access  Private
 const updateUser = async (req, res) => {
-    const { name, email, password } = req.body;
+    const { name, email, password, phoneNumber, address, city, country, cnic, role } = req.body;
 
     try {
         const user = await User.findByPk(req.params.id);
@@ -77,8 +108,26 @@ const updateUser = async (req, res) => {
         if (user) {
             user.name = name || user.name;
             user.email = email || user.email;
+            user.phoneNumber = phoneNumber !== undefined ? phoneNumber : user.phoneNumber;
+            user.address = address !== undefined ? address : user.address;
+            user.city = city !== undefined ? city : user.city;
+            user.country = country !== undefined ? country : user.country;
+            user.cnic = cnic !== undefined ? cnic : user.cnic;
 
+            // Update role if provided (only ADMIN/SUPER_ADMIN can do this via middleware)
+            if (role !== undefined) {
+                user.role = role;
+            }
+
+            // Update permissions if provided
+            if (req.body.permissions) {
+                user.permissions = req.body.permissions;
+            }
+
+            // Allow password update if provided (and hash it)
             if (password) {
+                // If requester is not the user themselves (e.g. Admin resetting user password), allow it.
+                // Or if we want to allow admins to reset passwords directly.
                 const salt = await bcrypt.genSalt(10);
                 user.password = await bcrypt.hash(password, salt);
             }
@@ -103,14 +152,40 @@ const updateUser = async (req, res) => {
 // @access  Private
 const deleteUser = async (req, res) => {
     try {
-        const user = await User.findByPk(req.params.id);
+        const userToDelete = await User.findByPk(req.params.id);
+        const requester = req.user; // Set by protect middleware
 
-        if (user) {
-            await user.destroy();
-            res.json({ message: 'User removed' });
-        } else {
-            res.status(404).json({ message: 'User not found' });
+        if (!userToDelete) {
+            return res.status(404).json({ message: 'User not found' });
         }
+
+        // Prevent self-deletion
+        if (userToDelete.id === requester.id) {
+            return res.status(400).json({ message: 'You cannot delete yourself.' });
+        }
+
+        // Role-based deletion logic
+        if (requester.role !== 'SUPER_ADMIN') {
+            // ADMIN trying to delete someone
+            if (userToDelete.role === 'SUPER_ADMIN') {
+                return res.status(403).json({ message: 'Not authorized to delete a Super Admin.' });
+            }
+            if (userToDelete.role === 'ADMIN') {
+                return res.status(403).json({ message: 'Not authorized to delete another Admin.' });
+            }
+        }
+
+        // Additional safeguard: Prevent deleting the last SUPER_ADMIN
+        if (userToDelete.role === 'SUPER_ADMIN') {
+            const superAdminCount = await User.count({ where: { role: 'SUPER_ADMIN' } });
+            if (superAdminCount <= 1) {
+                return res.status(400).json({ message: 'Cannot delete the last Super Admin.' });
+            }
+        }
+
+        await userToDelete.destroy();
+        res.json({ message: 'User removed' });
+
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -121,15 +196,37 @@ const deleteUser = async (req, res) => {
 // @access  Private
 const getUserStats = async (req, res) => {
     try {
-        const companyCount = await require('../models/Company').count({
-            where: { userId: req.user.id }
-        });
-        const customerCount = await require('../models/Customer').count({
-            where: { userId: req.user.id }
-        });
+        const { Op } = require('sequelize');
+        const activeCompanyId = req.headers['x-company-id'];
+
+        // Base where clause for counts
+        let companyWhere = { userId: req.user.id };
+        let customerWhere = { userId: req.user.id };
+        let invoiceWhere = { userId: req.user.id };
+
+        // If SUPER_ADMIN and activeCompany exists, they see that specific company context
+        if (req.user.role === 'SUPER_ADMIN') {
+            if (activeCompanyId) {
+                companyWhere = { id: activeCompanyId };
+                customerWhere = { companyId: activeCompanyId };
+                invoiceWhere = { companyId: activeCompanyId };
+            } else {
+                companyWhere = {};
+                customerWhere = {};
+                invoiceWhere = {};
+            }
+        }
+        // For regular/admin users, if activeCompany exists, filter within their access
+        else if (activeCompanyId) {
+            customerWhere = { companyId: activeCompanyId };
+            invoiceWhere = { companyId: activeCompanyId };
+        }
+
+        const companyCount = await require('../models/Company').count({ where: companyWhere });
+        const customerCount = await require('../models/Customer').count({ where: customerWhere });
 
         const invoices = await require('../models/Invoice').findAll({
-            where: { userId: req.user.id },
+            where: invoiceWhere,
             attributes: ['totalAmount', 'amountPaid']
         });
 
@@ -152,6 +249,7 @@ const getUserStats = async (req, res) => {
             outstandingAmount
         });
     } catch (error) {
+        console.error('Stats Error:', error);
         res.status(500).json({ message: error.message });
     }
 };
@@ -309,6 +407,37 @@ const exportUserData = async (req, res) => {
     }
 };
 
+// @desc    Request Password Change OTP for Logged-in User
+// @route   POST /api/users/profile/request-otp
+// @access  Private
+const requestProfilePasswordChangeOTP = async (req, res) => {
+    try {
+        const user = await User.findByPk(req.user.id);
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+
+        user.otp = otp;
+        user.otpExpires = otpExpires;
+        await user.save();
+
+        const sendEmail = require('../utils/emailService');
+        await sendEmail({
+            email: user.email,
+            subject: 'Password Change Verification',
+            message: `Your verification code to change password is ${otp}`,
+            html: `<h3>Password Change Verification</h3><h1>${otp}</h1><p>Enter this code in your profile to change your password. Valid for 10 minutes.</p>`
+        });
+
+        res.json({ message: 'OTP sent to your email' });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 module.exports = {
     getUsers,
     getUserById,
@@ -318,5 +447,6 @@ module.exports = {
     getUserStats,
     requestPasswordReset,
     resetPassword,
+    requestProfilePasswordChangeOTP,
     exportUserData
 };

@@ -97,14 +97,18 @@ export default function CompanyList({ companies, onAdd, onEdit, onView, onDelete
             <p className="text-muted mb-0">Total: {companies.length} companies</p>
           </div>
           <div className="d-flex gap-2">
-            <button onClick={onDownloadPDF} className="btn btn-success">
-              <i className="bi bi-download me-2"></i>
-              Export PDF
-            </button>
-            <button onClick={onAdd} className="btn" style={{ backgroundColor: '#438A7A', color: 'white' }}>
-              <i className="bi bi-plus-circle me-2"></i>
-              Add Company
-            </button>
+            {onDownloadPDF && (
+              <button onClick={onDownloadPDF} className="btn btn-success">
+                <i className="bi bi-download me-2"></i>
+                Export PDF
+              </button>
+            )}
+            {onAdd && (
+              <button onClick={onAdd} className="btn" style={{ backgroundColor: '#438A7A', color: 'white' }}>
+                <i className="bi bi-plus-circle me-2"></i>
+                Add Company
+              </button>
+            )}
           </div>
         </div>
 
@@ -268,22 +272,24 @@ export default function CompanyList({ companies, onAdd, onEdit, onView, onDelete
                       </td>
                       <td>
                         <span className={`badge ${company.companyStatus === 'Active' ? 'bg-success' :
-                            company.companyStatus === 'Inactive' ? 'bg-danger' :
-                              'bg-warning'
+                          company.companyStatus === 'Inactive' ? 'bg-danger' :
+                            'bg-warning'
                           }`}>
                           {company.companyStatus}
                         </span>
                       </td>
                       <td>
                         <div className="d-flex gap-2">
-                          <button
-                            onClick={() => onDownloadSinglePDF(company)}
-                            title="Download PDF"
-                            className="btn btn-sm btn-outline-success rounded-circle"
-                            style={{ width: '36px', height: '36px' }}
-                          >
-                            <i className="bi bi-file-pdf-fill"></i>
-                          </button>
+                          {onDownloadSinglePDF && (
+                            <button
+                              onClick={() => onDownloadSinglePDF(company)}
+                              title="Download PDF"
+                              className="btn btn-sm btn-outline-success rounded-circle"
+                              style={{ width: '36px', height: '36px' }}
+                            >
+                              <i className="bi bi-file-pdf-fill"></i>
+                            </button>
+                          )}
                           <button
                             onClick={() => onView(company)}
                             title="View"
@@ -292,22 +298,26 @@ export default function CompanyList({ companies, onAdd, onEdit, onView, onDelete
                           >
                             <i className="bi bi-eye-fill"></i>
                           </button>
-                          <button
-                            onClick={() => onEdit(company)}
-                            title="Edit"
-                            className="btn btn-sm btn-outline-primary rounded-circle"
-                            style={{ width: '36px', height: '36px' }}
-                          >
-                            <i className="bi bi-pencil-fill"></i>
-                          </button>
-                          <button
-                            onClick={() => onDelete(company.id)}
-                            title="Delete"
-                            className="btn btn-sm btn-outline-danger rounded-circle"
-                            style={{ width: '36px', height: '36px' }}
-                          >
-                            <i className="bi bi-trash-fill"></i>
-                          </button>
+                          {onEdit && (
+                            <button
+                              onClick={() => onEdit(company)}
+                              title="Edit"
+                              className="btn btn-sm btn-outline-primary rounded-circle"
+                              style={{ width: '36px', height: '36px' }}
+                            >
+                              <i className="bi bi-pencil-fill"></i>
+                            </button>
+                          )}
+                          {onDelete && (
+                            <button
+                              onClick={() => onDelete(company.id)}
+                              title="Delete"
+                              className="btn btn-sm btn-outline-danger rounded-circle"
+                              style={{ width: '36px', height: '36px' }}
+                            >
+                              <i className="bi bi-trash-fill"></i>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -363,7 +373,7 @@ export default function CompanyList({ companies, onAdd, onEdit, onView, onDelete
             </div>
           )}
         </div>
-      </div>
+      </div >
     </>
   );
 }

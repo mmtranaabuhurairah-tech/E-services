@@ -30,8 +30,11 @@ Invoice.belongsTo(Company, { foreignKey: 'companyId' });
 Customer.hasMany(Invoice, { foreignKey: 'customerId' });
 Invoice.belongsTo(Customer, { foreignKey: 'customerId' });
 
-Invoice.hasMany(Payment, { foreignKey: 'invoiceId' });
-Payment.belongsTo(Invoice, { foreignKey: 'invoiceId' });
+Invoice.hasMany(Payment, { foreignKey: 'invoiceId', as: 'payments' });
+Payment.belongsTo(Invoice, { foreignKey: 'invoiceId', as: 'invoice' });
+
+Payment.belongsTo(Bank, { foreignKey: 'bankAccountId', as: 'bankAccount' });
+Bank.hasMany(Payment, { foreignKey: 'bankAccountId' });
 
 // User Associations
 User.hasMany(Company, { foreignKey: 'userId' });

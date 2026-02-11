@@ -13,12 +13,16 @@ export default function CustomerView({ customer, onEdit, onDelete, onBack }) {
             Customer Details
           </h1>
           <div className="d-flex gap-2">
-            <button onClick={() => onEdit(customer)} className="btn btn-warning">
-              <i className="bi bi-pencil-fill me-2"></i>Edit
-            </button>
-            <button onClick={() => onDelete(customer.id)} className="btn btn-danger">
-              <i className="bi bi-trash-fill me-2"></i>Delete
-            </button>
+            {onEdit && (
+              <button onClick={() => onEdit(customer)} className="btn btn-warning">
+                <i className="bi bi-pencil-fill me-2"></i>Edit
+              </button>
+            )}
+            {onDelete && (
+              <button onClick={() => onDelete(customer._id || customer.id)} className="btn btn-danger">
+                <i className="bi bi-trash-fill me-2"></i>Delete
+              </button>
+            )}
             <button onClick={onBack} className="btn btn-secondary">
               <i className="bi bi-arrow-left me-2"></i>Back
             </button>
@@ -32,13 +36,13 @@ export default function CustomerView({ customer, onEdit, onDelete, onBack }) {
               <div className="card-body">
                 <div className="d-flex align-items-center">
                   {customer.profilePicture ? (
-                    <img 
-                      src={customer.profilePicture} 
+                    <img
+                      src={customer.profilePicture}
                       alt={customer.name}
                       className="rounded-circle me-4"
-                      style={{ 
-                        width: '120px', 
-                        height: '120px', 
+                      style={{
+                        width: '120px',
+                        height: '120px',
                         objectFit: 'cover',
                         border: '4px solid #0d6efd'
                       }}
@@ -50,11 +54,10 @@ export default function CustomerView({ customer, onEdit, onDelete, onBack }) {
                   )}
                   <div>
                     <h2 className="h3 mb-2">{customer.name}</h2>
-                    <span className={`badge ${
-                      customer.status === 'Active' ? 'bg-success' : 
-                      customer.status === 'Inactive' ? 'bg-danger' : 
-                      'bg-warning'
-                    } fs-6 mb-2`}>
+                    <span className={`badge ${customer.status === 'Active' ? 'bg-success' :
+                        customer.status === 'Inactive' ? 'bg-danger' :
+                          'bg-warning'
+                      } fs-6 mb-2`}>
                       {customer.status}
                     </span>
                     {customer.uniqueKey && (

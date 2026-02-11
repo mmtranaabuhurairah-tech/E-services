@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import CompanyList from './CompanyList';
 import CompanyForm from './CompanyForm';
 import CompanyView from './CompanyView';
-
+import { hasPermission } from '../../utils/permissions';
 import { fetchCompanies, createCompany, updateCompany, deleteCompany } from '../../services/api';
 
-export default function CompanyCRUD() {
+export default function CompanyCRUD({ initialView = 'list' }) {
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -27,7 +27,7 @@ export default function CompanyCRUD() {
     }
   };
 
-  const [currentScreen, setCurrentScreen] = useState('list');
+  const [currentScreen, setCurrentScreen] = useState(initialView);
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [formData, setFormData] = useState({
     companyName: '',
@@ -175,7 +175,11 @@ export default function CompanyCRUD() {
 
   const handleEdit = (company) => {
     setSelectedCompany(company);
-    setFormData({ ...company });
+    // Map backend 'banks' to frontend 'bankAccounts' for the form
+    setFormData({
+      ...company,
+      bankAccounts: company.banks || company.bankAccounts || []
+    });
     setCurrentScreen('edit');
   };
 
@@ -404,7 +408,8 @@ export default function CompanyCRUD() {
         ]);
       }
 
-      if (company.bankAccounts && company.bankAccounts.length > 0) {
+      const displayBanks = company.banks || company.bankAccounts || [];
+      if (displayBanks.length > 0) {
         if (yPos > 240) { doc.addPage(); yPos = 20; }
 
         doc.setFillColor(245, 245, 245);
@@ -414,12 +419,12 @@ export default function CompanyCRUD() {
         doc.text('Banking Information', 16, yPos + 5);
         yPos += 12;
 
-        company.bankAccounts.forEach((account, index) => {
+        displayBanks.forEach((account, index) => {
           if (yPos > 270) { doc.addPage(); yPos = 20; }
 
           doc.setTextColor(0, 0, 0);
           doc.setFontSize(10);
-          if (company.bankAccounts.length > 1) {
+          if (displayBanks.length > 1) {
             doc.setFont(undefined, 'bold');
             doc.text(`Account #${index + 1}`, 16, yPos);
             doc.setFont(undefined, 'normal');
@@ -524,12 +529,12 @@ export default function CompanyCRUD() {
             {currentScreen === 'list' && (
               <CompanyList
                 companies={companies}
-                onAdd={handleAdd}
-                onEdit={handleEdit}
-                onView={handleView}
-                onDelete={handleDelete}
-                onDownloadPDF={handleDownloadPDF}
-                onDownloadSinglePDF={handleDownloadSingleCompanyPDF}
+                onAdd={hasPermission('companies', 'create') ? handleAdd : null}
+                onEdit={hasPermission('companies', 'update') ? handleEdit : null}
+                onView={hasPermission('companies', 'read') ? handleView : null}
+                onDelete={hasPermission('companies', 'delete') ? handleDelete : null}
+                onDownloadPDF={hasPermission('companies', 'read') ? handleDownloadPDF : null}
+                onDownloadSinglePDF={hasPermission('companies', 'read') ? handleDownloadSingleCompanyPDF : null}
               />
             )}
 
@@ -546,8 +551,8 @@ export default function CompanyCRUD() {
             {currentScreen === 'view' && (
               <CompanyView
                 company={selectedCompany}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
+                onEdit={hasPermission('companies', 'update') ? handleEdit : null}
+                onDelete={hasPermission('companies', 'delete') ? handleDelete : null}
                 onBack={handleCancel}
               />
             )}

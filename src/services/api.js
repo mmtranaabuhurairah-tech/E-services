@@ -4,10 +4,14 @@ const API = axios.create({
     baseURL: 'http://localhost:5000/api',
 });
 
-// Add a request interceptor to include the Auth Token if it exists
+// Add a request interceptor to include the Auth Token and Active Company ID
 API.interceptors.request.use((req) => {
     if (localStorage.getItem('token')) {
         req.headers.Authorization = `Bearer ${localStorage.getItem('token')}`;
+    }
+    const activeCompanyId = localStorage.getItem('activeCompanyId');
+    if (activeCompanyId) {
+        req.headers['x-company-id'] = activeCompanyId;
     }
     return req;
 });
@@ -49,5 +53,8 @@ export const exportUserData = () => API.get('/users/export', { responseType: 'bl
 
 // Auth
 export const verifyOTP = (data) => API.post('/auth/verify', data);
+export const requestPasswordReset = (email) => API.post('/users/request-reset', { email });
+export const resetPassword = (data) => API.post('/users/reset-password', data);
+export const requestProfileOTP = () => API.post('/users/profile/request-otp');
 
 export default API;

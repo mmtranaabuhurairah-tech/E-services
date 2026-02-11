@@ -5,8 +5,33 @@ const Customer = require('../models/Customer');
 // @access  Private
 const getCustomers = async (req, res) => {
     try {
+        const { Op } = require('sequelize');
+        let where = {};
+        const activeCompanyId = req.headers['x-company-id'];
+
+        if (req.user.role !== 'SUPER_ADMIN') {
+            const accessibleIds = req.user.permissions?.accessibleCustomers || [];
+            where = {
+                [Op.or]: [
+                    { userId: req.user.id },
+                    { id: { [Op.in]: accessibleIds } }
+                ]
+            };
+
+            if (activeCompanyId) {
+                where = {
+                    [Op.and]: [
+                        where,
+                        { companyId: activeCompanyId }
+                    ]
+                };
+            }
+        } else if (activeCompanyId) {
+            where = { companyId: activeCompanyId };
+        }
+
         const customers = await Customer.findAll({
-            where: { userId: req.user.id },
+            where,
             order: [['createdAt', 'DESC']]
         });
         res.json(customers);
@@ -20,13 +45,25 @@ const getCustomers = async (req, res) => {
 // @access  Private
 const getCustomerById = async (req, res) => {
     try {
-        const customer = await Customer.findOne({
-            where: { id: req.params.id, userId: req.user.id }
-        });
+        const { Op } = require('sequelize');
+        let where = { id: req.params.id };
+
+        if (req.user.role !== 'SUPER_ADMIN') {
+            const accessibleIds = req.user.permissions?.accessibleCustomers || [];
+            where = {
+                id: req.params.id,
+                [Op.or]: [
+                    { userId: req.user.id },
+                    { id: { [Op.in]: accessibleIds } }
+                ]
+            };
+        }
+
+        const customer = await Customer.findOne({ where });
         if (customer) {
             res.json(customer);
         } else {
-            res.status(404).json({ message: 'Customer not found' });
+            res.status(404).json({ message: 'Customer not found or access denied' });
         }
     } catch (error) {
         res.status(500).json({ message: error.message });

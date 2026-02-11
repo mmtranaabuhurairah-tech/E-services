@@ -8,8 +8,27 @@ const addPayment = async (req, res) => {
     const { invoiceId, amount, paymentDate, paymentMethod, note, reference, bankAccountId } = req.body;
 
     try {
-        // 0. Verify Invoice belongs to User
-        const targetInvoice = await Invoice.findOne({ where: { id: invoiceId, userId: req.user.id } });
+        const { Op } = require('sequelize');
+        // 0. Verify Invoice exists and User has access to it
+        let where = { id: invoiceId };
+
+        if (req.user.role !== 'SUPER_ADMIN') {
+            const accessibleIds = req.user.permissions?.accessibleCompanies || [];
+            where = {
+                [Op.and]: [
+                    where,
+                    {
+                        [Op.or]: [
+                            { userId: req.user.id },
+                            { companyId: { [Op.in]: accessibleIds } }
+                        ]
+                    }
+                ]
+            };
+        }
+
+        const targetInvoice = await Invoice.findOne({ where });
+
         if (!targetInvoice) {
             return res.status(403).json({ message: 'Unauthorized to record payment for this invoice' });
         }
@@ -55,14 +74,32 @@ const addPayment = async (req, res) => {
 // @access  Private
 const getPaymentsByInvoice = async (req, res) => {
     try {
-        // Verify Invoice ownership
-        const invoice = await Invoice.findOne({ where: { id: req.params.invoiceId, userId: req.user.id } });
+        const { Op } = require('sequelize');
+        // Verify Invoice access
+        let where = { id: req.params.invoiceId };
+
+        if (req.user.role !== 'SUPER_ADMIN') {
+            const accessibleIds = req.user.permissions?.accessibleCompanies || [];
+            where = {
+                [Op.and]: [
+                    where,
+                    {
+                        [Op.or]: [
+                            { userId: req.user.id },
+                            { companyId: { [Op.in]: accessibleIds } }
+                        ]
+                    }
+                ]
+            };
+        }
+
+        const invoice = await Invoice.findOne({ where });
         if (!invoice) {
             return res.status(403).json({ message: 'Unauthorized' });
         }
 
         const payments = await Payment.findAll({
-            where: { invoiceId: req.params.invoiceId, userId: req.user.id },
+            where: { invoiceId: req.params.invoiceId },
             order: [['paymentDate', 'DESC']]
         });
         res.json(payments);

@@ -11,11 +11,19 @@ import {
   Users,
   Shield,
   ChevronDown,
+  LayoutDashboard,
 } from "lucide-react";
+
+import { hasPermission } from '../utils/permissions';
 
 const SidebarItem = ({ icon: Icon, text, children, expanded }) => {
   const [isOpen, setIsOpen] = useState(true);
   const hasChildren = !!children && (Array.isArray(children) ? children.length > 0 : true);
+
+  // If children array exists but all are null/false (due to permission checks returning null/false), don't render
+  const validChildren = React.Children.toArray(children).filter(child => child);
+
+  if (validChildren.length === 0) return null;
 
   return (
     <div style={{ marginBottom: '0.5rem' }}>
@@ -62,7 +70,7 @@ const SidebarItem = ({ icon: Icon, text, children, expanded }) => {
             borderLeft: '2px solid rgba(255,255,255,0.1)',
           }}
         >
-          {React.Children.map(children, (child, idx) => (
+          {validChildren.map((child, idx) => (
             <div key={idx} style={{ marginBottom: '0.25rem' }}>
               {child}
             </div>
@@ -73,8 +81,29 @@ const SidebarItem = ({ icon: Icon, text, children, expanded }) => {
   );
 };
 
+
 const Sidebar = ({ onExpandChange }) => {
   const [expanded, setExpanded] = useState(false);
+  
+  // Get role with fallback
+  let userRole = localStorage.getItem('role');
+  
+  // If role not found, try to get from user object
+  if (!userRole) {
+    try {
+      const userData = localStorage.getItem('user');
+      if (userData) {
+        const user = JSON.parse(userData);
+        userRole = user.role || 'USER';
+        // Save it for next time
+        localStorage.setItem('role', userRole);
+      } else {
+        userRole = 'USER';
+      }
+    } catch (e) {
+      userRole = 'USER';
+    }
+  }
 
   const handleExpand = (value) => {
     setExpanded(value);
@@ -154,7 +183,7 @@ const Sidebar = ({ onExpandChange }) => {
         >
           {expanded ? (
             <img
-              src="https://mightymediatech.com/assets/mmt-favicon-01-e1717150448802.png"
+              src="https://hrms.mightymediatech.com/storage/logos/3GkQyYXTkfJRJIcggL7DpDmX78fyugwBLqDUO209.png"
               alt="Company Logo"
               style={{ maxWidth: '180px', height: 'auto', filter: 'grayscale(1) brightness(1.2)' }}
             />
@@ -167,10 +196,30 @@ const Sidebar = ({ onExpandChange }) => {
           )}
         </div>
 
+
         {/* Navigation */}
         <nav style={{ flex: 1, padding: '1rem 0.75rem', overflowY: 'auto' }}>
+          {/* Dashboard */}
+          <NavLink
+            to="/"
+            className="nav-link-item d-flex align-items-center gap-2 text-decoration-none mb-3"
+            style={({ isActive }) => ({
+              color: isActive ? '#000' : 'rgba(255, 255, 255, 0.7)',
+              background: isActive ? '#ffffff' : 'transparent',
+              padding: '0.75rem 1rem',
+              borderRadius: '0.75rem',
+              fontSize: '0.95rem',
+              fontWeight: 600,
+              justifyContent: expanded ? 'flex-start' : 'center',
+            })}
+          >
+            <LayoutDashboard size={expanded ? 20 : 24} />
+            {expanded && <span>Dashboard</span>}
+          </NavLink>
+
           {/* Companies */}
           <SidebarItem icon={Building2} text="Companies" expanded={expanded}>
+            {hasPermission('companies', 'create') && (
             <NavLink
               to="/company/crud"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
@@ -207,7 +256,9 @@ const Sidebar = ({ onExpandChange }) => {
                 </>
               )}
             </NavLink>
+            )}
 
+            {(hasPermission('companies', 'read') || hasPermission('companies', 'update') || hasPermission('companies', 'delete')) && (
             <NavLink
               to="/company/list"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
@@ -244,10 +295,12 @@ const Sidebar = ({ onExpandChange }) => {
                 </>
               )}
             </NavLink>
+            )}
           </SidebarItem>
 
           {/* Customers */}
           <SidebarItem icon={Users} text="Customers" expanded={expanded}>
+            {hasPermission('customers', 'create') && (
             <NavLink
               to="/customer/crud"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
@@ -284,7 +337,9 @@ const Sidebar = ({ onExpandChange }) => {
                 </>
               )}
             </NavLink>
+            )}
 
+            {(hasPermission('customers', 'read') || hasPermission('customers', 'update') || hasPermission('customers', 'delete')) && (
             <NavLink
               to="/customer/list"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
@@ -321,10 +376,12 @@ const Sidebar = ({ onExpandChange }) => {
                 </>
               )}
             </NavLink>
+            )}
           </SidebarItem>
 
           {/* Invoices */}
           <SidebarItem icon={FileText} text="Invoices" expanded={expanded}>
+            {hasPermission('invoices', 'create') && (
             <NavLink
               to="/invoices/create"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
@@ -361,7 +418,9 @@ const Sidebar = ({ onExpandChange }) => {
                 </>
               )}
             </NavLink>
+            )}
 
+            {(hasPermission('invoices', 'read') || hasPermission('invoices', 'update') || hasPermission('invoices', 'delete')) && (
             <NavLink
               to="/invoices/list"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
@@ -398,7 +457,9 @@ const Sidebar = ({ onExpandChange }) => {
                 </>
               )}
             </NavLink>
+            )}
 
+            {(hasPermission('invoices', 'read') || hasPermission('invoices', 'update') || hasPermission('invoices', 'delete')) && (
             <NavLink
               to="/invoices/templates"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
@@ -435,84 +496,124 @@ const Sidebar = ({ onExpandChange }) => {
                 </>
               )}
             </NavLink>
+            )}
           </SidebarItem>
 
-          {/* Users */}
-          <SidebarItem icon={Shield} text="Users" expanded={expanded}>
-            <NavLink
-              to="/user/crud"
-              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
-              style={({ isActive }) => ({
-                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? '#ffffff'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '0.5rem',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                position: 'relative',
-                overflow: 'hidden',
-              })}
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: '4px',
-                        background: '#000',
-                      }}
-                    />
-                  )}
-                  <PlusCircle size={17} strokeWidth={2.5} />
-                  <span>Add User</span>
-                </>
-              )}
-            </NavLink>
+          {/* Users - Only visible to ADMIN and SUPER_ADMIN */}
+          {(userRole === 'ADMIN' || userRole === 'SUPER_ADMIN') && (
+            <SidebarItem icon={Shield} text="Users" expanded={expanded}>
+              <NavLink
+                to="/user/crud"
+                className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+                style={({ isActive }) => ({
+                  color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
+                  background: isActive
+                    ? '#ffffff'
+                    : 'transparent',
+                  boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '0.5rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  position: 'relative',
+                  overflow: 'hidden',
+                })}
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: '4px',
+                          background: '#000',
+                        }}
+                      />
+                    )}
+                    <PlusCircle size={17} strokeWidth={2.5} />
+                    <span>Add User</span>
+                  </>
+                )}
+              </NavLink>
 
-            <NavLink
-              to="/user/list"
-              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
-              style={({ isActive }) => ({
-                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? '#ffffff'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '0.5rem',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                position: 'relative',
-                overflow: 'hidden',
-              })}
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: '4px',
-                        background: '#000',
-                      }}
-                    />
-                  )}
-                  <FolderOpen size={17} strokeWidth={2.5} />
-                  <span>User List</span>
-                </>
-              )}
-            </NavLink>
-          </SidebarItem>
+              <NavLink
+                to="/user/list"
+                className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+                style={({ isActive }) => ({
+                  color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
+                  background: isActive
+                    ? '#ffffff'
+                    : 'transparent',
+                  boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '0.5rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  position: 'relative',
+                  overflow: 'hidden',
+                })}
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: '4px',
+                          background: '#000',
+                        }}
+                      />
+                    )}
+                    <FolderOpen size={17} strokeWidth={2.5} />
+                    <span>User List</span>
+                  </>
+                )}
+              </NavLink>
+
+              <NavLink
+                to="/user/permissions"
+                className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+                style={({ isActive }) => ({
+                  color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
+                  background: isActive
+                    ? '#ffffff'
+                    : 'transparent',
+                  boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '0.5rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  position: 'relative',
+                  overflow: 'hidden',
+                })}
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: '4px',
+                          background: '#000',
+                        }}
+                      />
+                    )}
+                    <Shield size={17} strokeWidth={2.5} />
+                    <span>Permissions</span>
+                  </>
+                )}
+              </NavLink>
+            </SidebarItem>
+          )}
         </nav>
 
         {/* Footer */}

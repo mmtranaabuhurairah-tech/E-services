@@ -27,6 +27,7 @@ import emailjs from '@emailjs/browser';
 import RecordPaymentModal from '../components/RecordPaymentModal';
 import TemplateRegistry from '../components/TemplateRegistry';
 import { fetchInvoiceById, recordPayment } from '../services/api';
+import { hasPermission } from '../utils/permissions';
 
 // import { useSearchParams } from 'react-router-dom'; (ensure this is imported at top)
 const InvoiceView = () => {
@@ -425,18 +426,24 @@ const InvoiceView = () => {
               </div>
             </div>
             <div className="d-flex gap-2">
-              <button className="btn btn-outline-secondary" onClick={handlePrint}>
-                <Printer size={16} className="me-2" />Print
-              </button>
-              <button className="btn btn-outline-primary" onClick={downloadInvoicePDF}>
-                <Download size={16} className="me-2" />Download PDF
-              </button>
-              <button
-                className="btn btn-primary"
-                onClick={() => window.location.href = `/invoices/create?id=${invoice.id}`}
-              >
-                <Edit size={16} className="me-2" />Edit Invoice
-              </button>
+              {hasPermission('invoices', 'read') && (
+                <>
+                  <button className="btn btn-outline-secondary" onClick={handlePrint}>
+                    <Printer size={16} className="me-2" />Print
+                  </button>
+                  <button className="btn btn-outline-primary" onClick={downloadInvoicePDF}>
+                    <Download size={16} className="me-2" />Download PDF
+                  </button>
+                </>
+              )}
+              {hasPermission('invoices', 'update') && (
+                <button
+                  className="btn btn-primary"
+                  onClick={() => window.location.href = `/invoices/create?id=${invoice.id}`}
+                >
+                  <Edit size={16} className="me-2" />Edit Invoice
+                </button>
+              )}
             </div>
           </div>
 
@@ -537,86 +544,95 @@ const InvoiceView = () => {
                 <div className="card-body">
                   <h6 className="fw-bold mb-3">Quick Actions</h6>
                   <div className="d-grid gap-2">
-                    <button
-                      className="btn btn-outline-primary"
-                      onClick={() => window.location.href = `/invoices/create?id=${invoice.id}`}
-                    >
-                      <Edit size={16} className="me-2" /> Edit Invoice
-                    </button>
-                    <button className="btn btn-outline-secondary" onClick={downloadInvoicePDF}>
-                      <Download size={16} className="me-2" /> Download PDF
-                    </button>
-                    <button className="btn btn-outline-secondary" onClick={handlePrint}>
-                      <Printer size={16} className="me-2" /> Print Invoice
-                    </button>
-                    <button
-                      className="btn btn-outline-info"
-                      onClick={() => {
-                        if (!invoice) return;
-                        let customerEmail = invoice.customer?.email || '';
-                        if (!customerEmail.trim()) {
-                          customerEmail = prompt("Please enter customer's email address:", "mmt.ranaabuhurairah@gmail.com");
-                          if (!customerEmail || !customerEmail.includes('@')) {
-                            alert("Valid email is required.");
-                            return;
+                    {hasPermission('invoices', 'update') && (
+                      <button
+                        className="btn btn-outline-primary"
+                        onClick={() => window.location.href = `/invoices/create?id=${invoice.id}`}
+                      >
+                        <Edit size={16} className="me-2" /> Edit Invoice
+                      </button>
+                    )}
+                    {hasPermission('invoices', 'read') && (
+                      <>
+                        <button className="btn btn-outline-secondary" onClick={downloadInvoicePDF}>
+                          <Download size={16} className="me-2" /> Download PDF
+                        </button>
+                        <button className="btn btn-outline-secondary" onClick={handlePrint}>
+                          <Printer size={16} className="me-2" /> Print Invoice
+                        </button>
+                      </>
+                    )}
+                    {hasPermission('send_invoice', 'read') && (
+                      <button
+                        className="btn btn-outline-info"
+                        onClick={() => {
+                          if (!invoice) return;
+                          let customerEmail = invoice.customer?.email || '';
+                          if (!customerEmail.trim()) {
+                            customerEmail = prompt("Please enter customer's email address:", "mmt.ranaabuhurairah@gmail.com");
+                            if (!customerEmail || !customerEmail.includes('@')) {
+                              alert("Valid email is required.");
+                              return;
+                            }
                           }
-                        }
 
-                        alert("Generating PDF and sending email...");
+                          alert("Generating PDF and sending email...");
 
-                        const doc = new jsPDF();
-                        // Professional Monochrome PDF
-                        doc.setFontSize(22);
-                        doc.text('INVOICE', 14, 25);
-                        doc.setFontSize(10);
-                        doc.text('Mighty Media Tech', 14, 35);
-                        doc.text(`Invoice ID: ${invoice.id}`, 150, 35);
+                          const doc = new jsPDF();
+                          // Professional Monochrome PDF
+                          doc.setFontSize(22);
+                          doc.text('INVOICE', 14, 25);
+                          doc.setFontSize(10);
+                          doc.text('Mighty Media Tech', 14, 35);
+                          doc.text(`Invoice ID: ${invoice.id}`, 150, 35);
 
-                        if (invoice.items && invoice.items.length > 0) {
-                          autoTable(doc, {
-                            startY: 50,
-                            head: [['Product', 'Qty', 'Rate', 'Amount']],
-                            body: invoice.items.map(item => [item.product, item.quantity, `$${item.rate}`, `$${item.amount.toFixed(2)}`]),
-                            headStyles: { fillColor: [0, 0, 0] }
+                          if (invoice.items && invoice.items.length > 0) {
+                            autoTable(doc, {
+                              startY: 50,
+                              head: [['Product', 'Qty', 'Rate', 'Amount']],
+                              body: invoice.items.map(item => [item.product, item.quantity, `$${item.rate}`, `$${item.amount.toFixed(2)}`]),
+                              headStyles: { fillColor: [0, 0, 0] }
+                            });
+                          }
+
+                          const pdfBase64 = doc.output('datauristring');
+
+                          const templateParams = {
+                            to_email: customerEmail,
+                            customer_name: invoice.customer.name,
+                            invoice_number: invoice.id,
+                            invoice_date: invoice.createdOn,
+                            status: invoice.status.toUpperCase(),
+                            total_amount: `$${invoice.amount.toFixed(2)}`,
+                            subtotal: `$${invoice.subtotal.toFixed(2)}`,
+                            bank_details: invoice.bankAccount || 'Check invoice for bank details',
+                            content: pdfBase64
+                          };
+
+                          emailjs.send(
+                            'service_gag1ctb',
+                            'template_yrqpb8e',
+                            templateParams,
+                            '0gbdurGip-DiD6r3t'
+                          ).then(() => {
+                            alert(`Invoice sent to ${customerEmail}!`);
+                          }).catch(err => {
+                            console.error(err);
+                            alert("Failed to send email.");
                           });
-                        }
-
-                        const pdfBase64 = doc.output('datauristring');
-
-                        const templateParams = {
-                          to_email: customerEmail,
-                          customer_name: invoice.customer.name,
-                          invoice_number: invoice.id,
-                          invoice_date: invoice.createdOn,
-                          status: invoice.status.toUpperCase(),
-                          total_amount: `$${invoice.amount.toFixed(2)}`,
-                          subtotal: `$${invoice.subtotal.toFixed(2)}`,
-                          bank_details: invoice.bankAccount || 'Check invoice for bank details',
-                          content: pdfBase64
-                        };
-
-                        emailjs.send(
-                          'service_gag1ctb',
-                          'template_yrqpb8e',
-                          templateParams,
-                          '0gbdurGip-DiD6r3t'
-                        ).then(() => {
-                          alert(`Invoice sent to ${customerEmail}!`);
-                        }).catch(err => {
-                          console.error(err);
-                          alert("Failed to send email.");
-                        });
-                      }}
-                    >
-                      <Send size={16} className="me-2" /> Send via Email
-                    </button>
-                    <button
-                      className="btn btn-outline-success"
-                      onClick={handleRecordPayment}
-                      disabled={invoice.status === 'paid' || invoice.status === 'cancelled'}
-                    >
-                      <DollarSign size={16} className="me-2" /> Record Payment
-                    </button>
+                        }}
+                      >
+                        <Send size={16} className="me-2" /> Send via Email
+                      </button>
+                    )}
+                    {(invoice.status !== 'paid' && invoice.status !== 'cancelled') && hasPermission('record_payment', 'read') && (
+                      <button
+                        className="btn btn-outline-success"
+                        onClick={handleRecordPayment}
+                      >
+                        <DollarSign size={16} className="me-2" /> Record Payment
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -669,10 +685,17 @@ const InvoiceView = () => {
                         <div key={idx} className="border-bottom pb-2">
                           <div className="d-flex justify-content-between align-items-center mb-1">
                             <span className="fw-bold text-success">${parseFloat(p.amount).toFixed(2)}</span>
-                            <span className="badge bg-light text-dark border">{p.method}</span>
+                            <div className="text-end">
+                              <span className="badge bg-light text-dark border">{p.paymentMethod}</span>
+                              {p.bankAccount && (
+                                <div className="small text-muted mt-1" style={{ fontSize: '0.7rem' }}>
+                                  To: {p.bankAccount.bankName} - {p.bankAccount.accountNumber}
+                                </div>
+                              )}
+                            </div>
                           </div>
                           <div className="small text-muted d-flex justify-content-between">
-                            <span>{p.dateRecorded && p.dateRecorded.split('T')[0]}</span>
+                            <span>{p.paymentDate && p.paymentDate.split('T')[0]}</span>
                             <span>{p.reference ? `#${p.reference}` : ''}</span>
                           </div>
                         </div>
