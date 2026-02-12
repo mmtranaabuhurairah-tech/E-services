@@ -1,4 +1,5 @@
 const Customer = require('../models/Customer');
+const Company = require('../models/Company');
 
 // @desc    Get all customers
 // @route   GET /api/customers
@@ -9,29 +10,44 @@ const getCustomers = async (req, res) => {
         let where = {};
         const activeCompanyId = req.headers['x-company-id'];
 
-        if (req.user.role !== 'SUPER_ADMIN') {
+        // If not SUPER_ADMIN, filter by permissions
+        if (req.user && req.user.role !== 'SUPER_ADMIN') {
+            // ... logic kept same ...
             const accessibleIds = req.user.permissions?.accessibleCustomers || [];
+            const accessibleCompanyIds = req.user.permissions?.accessibleCompanies || [];
+
+            // If user has no permissions at all (edge case), return empty
+            // But existing logic handles it via empty arrays check in OR
+
             where = {
                 [Op.or]: [
                     { userId: req.user.id },
-                    { id: { [Op.in]: accessibleIds } }
+                    { id: { [Op.in]: accessibleIds } },
+                    { companyId: { [Op.in]: accessibleCompanyIds } }
                 ]
             };
+        }
 
-            if (activeCompanyId) {
+        // If a specific company header is passed (for filtering), enforce it
+        if (activeCompanyId) {
+            if (where[Op.or]) {
                 where = {
                     [Op.and]: [
                         where,
                         { companyId: activeCompanyId }
                     ]
                 };
+            } else {
+                where = { companyId: activeCompanyId };
             }
-        } else if (activeCompanyId) {
-            where = { companyId: activeCompanyId };
         }
 
         const customers = await Customer.findAll({
             where,
+            include: [{
+                model: Company,
+                attributes: ['companyName']
+            }],
             order: [['createdAt', 'DESC']]
         });
         res.json(customers);

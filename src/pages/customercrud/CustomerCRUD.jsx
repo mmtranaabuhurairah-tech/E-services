@@ -2,17 +2,19 @@ import React, { useState, useEffect } from 'react';
 import CustomerList from './CustomerList';
 import CustomerForm from './CustomerForm';
 import CustomerView from './CustomerView';
-import { fetchCustomers, createCustomer, updateCustomer, deleteCustomer } from '../../services/api';
+import { fetchCustomers, createCustomer, updateCustomer, deleteCustomer, fetchCompanies } from '../../services/api'; // Added fetchCompanies
 import { hasPermission } from '../../utils/permissions';
 
 export default function CustomerCRUD({ initialView = 'list' }) {
   const [customers, setCustomers] = useState([]);
+  const [companies, setCompanies] = useState([]); // Added state for companies
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     loadCustomers();
+    loadCompanies(); // Load companies
   }, []);
 
   const loadCustomers = async () => {
@@ -28,6 +30,16 @@ export default function CustomerCRUD({ initialView = 'list' }) {
     }
   };
 
+  // Function to fetch companies
+  const loadCompanies = async () => {
+    try {
+      const { data } = await fetchCompanies();
+      setCompanies(data);
+    } catch (err) {
+      console.error("Error loading companies:", err);
+    }
+  };
+
   const [currentScreen, setCurrentScreen] = useState(initialView);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [formData, setFormData] = useState({
@@ -36,7 +48,8 @@ export default function CustomerCRUD({ initialView = 'list' }) {
     phone: '',
     city: '',
     address: '',
-    company: '',
+    companyId: '', // Changed to companyId for relationship
+    companyName: '', // Kept for text input if needed, but primarily using ID
     status: 'Active',
     profilePicture: null,
     // New fields added
@@ -96,7 +109,8 @@ export default function CustomerCRUD({ initialView = 'list' }) {
       phone: '',
       city: '',
       address: '',
-      company: '',
+      companyId: '', // Reset companyId
+      companyName: '',
       status: 'Active',
       profilePicture: null,
       industry: '',
@@ -129,9 +143,10 @@ export default function CustomerCRUD({ initialView = 'list' }) {
     setFormData({
       ...customer,
       // Ensure all fields are present to avoid uncontrolled input warnings
+      companyId: customer.companyId || '', // Map existing companyId
+      companyName: customer.companyName || '',
       businessAlias: customer.businessAlias || '',
       industry: customer.industry || '',
-      company: customer.company || '',
       city: customer.city || '',
       address: customer.address || '',
       state: customer.state || '',
@@ -244,7 +259,7 @@ export default function CustomerCRUD({ initialView = 'list' }) {
         customer.name,
         customer.email,
         customer.phone,
-        customer.company || '-',
+        customer.Company?.companyName || '-', // Updated to use Company.companyName
         customer.industry || '-',
         customer.city || '-',
         customer.country || '-',
@@ -375,7 +390,7 @@ export default function CustomerCRUD({ initialView = 'list' }) {
 
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(9);
-      doc.text(`Company: ${customer.company || 'N/A'}`, 16, yPos);
+      doc.text(`Company: ${customer.Company?.companyName || customer.companyName || 'N/A'}`, 16, yPos); // Using relationship name first
       yPos += 6;
       doc.text(`Industry: ${customer.industry || 'N/A'}`, 16, yPos);
       yPos += 6;
@@ -586,6 +601,7 @@ export default function CustomerCRUD({ initialView = 'list' }) {
                 onSubmit={handleSubmit}
                 onCancel={handleCancel}
                 isEditMode={currentScreen === 'edit'}
+                companies={companies} // Passing companies list
               />
             )}
 

@@ -1,3 +1,5 @@
+import React, { useState, useEffect } from "react";
+
 import { Eye, Star, X, Check, Upload } from 'lucide-react';
 import TemplateRegistry from '../components/TemplateRegistry';
 import { hasPermission } from '../utils/permissions';

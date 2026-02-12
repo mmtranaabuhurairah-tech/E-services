@@ -4,16 +4,19 @@ import {
     Send, CreditCard, Eye, Edit2, Trash2, Settings, Users,
     ChevronDown, ChevronUp, CheckCircle2, Circle
 } from "lucide-react";
-import { fetchUsers, updateUser, fetchCompanies } from "../../services/api";
+import { fetchUsers, updateUser, fetchCompanies, fetchCustomers } from "../../services/api";
 import { hasPermission } from "../../utils/permissions";
 
 const UserPermissions = () => {
     const [users, setUsers] = useState([]);
     const [companies, setCompanies] = useState([]);
+    const [customers, setCustomers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
     const [updatingUserId, setUpdatingUserId] = useState(null);
     const [openCompanyDropdownId, setOpenCompanyDropdownId] = useState(null);
+    const [openCustomerDropdownId, setOpenCustomerDropdownId] = useState(null);
+    const [dropdownSearch, setDropdownSearch] = useState("");
     const [expandedUserId, setExpandedUserId] = useState(null);
 
     useEffect(() => {
@@ -22,12 +25,14 @@ const UserPermissions = () => {
 
     const loadData = async () => {
         try {
-            const [usersRes, companiesRes] = await Promise.all([
+            const [usersRes, companiesRes, customersRes] = await Promise.all([
                 fetchUsers(),
-                fetchCompanies()
+                fetchCompanies(),
+                fetchCustomers()
             ]);
             setUsers(usersRes.data || []);
             setCompanies(companiesRes.data || []);
+            setCustomers(customersRes.data || []);
         } catch (error) {
             console.error("Error fetching data:", error);
         } finally {
@@ -39,7 +44,6 @@ const UserPermissions = () => {
         { id: 'companies', label: 'Companies', icon: Building2, color: '#ff6b6b' },
         { id: 'customers', label: 'Customers', icon: User, color: '#4facfe' },
         { id: 'invoices', label: 'Invoices', icon: Send, color: '#6610f2' },
-        { id: 'payments', label: 'Payments', icon: CreditCard, color: '#10b981' },
         { id: 'users', label: 'User Management', icon: Users, color: '#f59e0b' }
     ];
 
@@ -98,6 +102,40 @@ const UserPermissions = () => {
         } finally {
             setUpdatingUserId(null);
         }
+    };
+
+    const toggleCustomerAccess = async (user, customerId) => {
+        setUpdatingUserId(user.id);
+        const currentPerms = user.permissions || {};
+        let accessibleCustomers = currentPerms.accessibleCustomers || [];
+
+        const customerIdInt = parseInt(customerId);
+        if (accessibleCustomers.includes(customerIdInt)) {
+            accessibleCustomers = accessibleCustomers.filter(id => id !== customerIdInt);
+        } else {
+            accessibleCustomers = [...accessibleCustomers, customerIdInt];
+        }
+
+        const updatedPermissions = {
+            ...currentPerms,
+            accessibleCustomers: accessibleCustomers
+        };
+
+        try {
+            await updateUser(user.id, { permissions: updatedPermissions });
+            setUsers(users.map(u => u.id === user.id ? { ...u, permissions: updatedPermissions } : u));
+        } catch (error) {
+            alert("Failed to update customer access");
+        } finally {
+            setUpdatingUserId(null);
+        }
+    };
+
+    const canManageUser = (targetUser) => {
+        const myRole = localStorage.getItem('role');
+        if (myRole === 'SUPER_ADMIN') return true;
+        if (myRole === 'ADMIN' && targetUser.role === 'USER') return true;
+        return false;
     };
 
     const filteredUsers = users.filter(
@@ -193,52 +231,167 @@ const UserPermissions = () => {
                                             </td>
 
                                             <td className="py-3" style={{ minWidth: '300px' }}>
-                                                <div className="d-flex flex-wrap gap-2">
+                                                <div className="d-flex flex-column gap-2">
                                                     {user.role === 'SUPER_ADMIN' ? (
-                                                        <span className="badge bg-dark rounded-pill px-3 py-2 d-flex align-items-center gap-2 border border-dark border-opacity-25">
+                                                        <span className="badge bg-dark rounded-pill px-3 py-2 d-flex align-items-center gap-2 border border-dark border-opacity-25 w-auto align-self-start">
                                                             <Lock size={14} className="text-warning" /> <span className="x-small fw-bold">ALL BUSINESSES</span>
                                                         </span>
                                                     ) : (
                                                         <>
-                                                            {(() => {
-                                                                const perms = typeof user.permissions === 'string' ?
-                                                                    JSON.parse(user.permissions || '{}') :
-                                                                    (user.permissions || {});
-                                                                const accessibleCompanies = perms.accessibleCompanies || [];
+                                                            {/* Companies Section */}
+                                                            <div className="d-flex flex-wrap gap-2 align-items-center">
+                                                                <small className="text-muted fw-bold me-1" style={{ fontSize: '0.65rem', minWidth: '60px' }}>COMPANIES:</small>
+                                                                {(() => {
+                                                                    const perms = typeof user.permissions === 'string' ?
+                                                                        JSON.parse(user.permissions || '{}') :
+                                                                        (user.permissions || {});
+                                                                    const accessibleCompanies = perms.accessibleCompanies || [];
 
-                                                                return (
-                                                                    <>
-                                                                        {accessibleCompanies.slice(0, 2).map(compId => {
-                                                                            const comp = companies.find(c => c.id === compId);
-                                                                            return comp ? (
-                                                                                <span key={compId} className="company-pill">
-                                                                                    {comp.companyName}
-                                                                                    <X size={12} className="ms-1 pointer" onClick={() => toggleCompanyAccess(user, compId)} />
-                                                                                </span>
-                                                                            ) : null;
-                                                                        })}
-                                                                        {accessibleCompanies.length > 2 && (
-                                                                            <span className="company-pill bg-light text-muted">+{accessibleCompanies.length - 2} more</span>
+                                                                    return (
+                                                                        <>
+                                                                            {accessibleCompanies.slice(0, 2).map(compId => {
+                                                                                const comp = companies.find(c => c.id === compId);
+                                                                                return comp ? (
+                                                                                    <span key={compId} className="company-pill" title={comp.companyName}>
+                                                                                        <Building2 size={10} className="text-primary opacity-75" />
+                                                                                        <span style={{ maxWidth: '80px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                                                            {comp.companyName}
+                                                                                        </span>
+                                                                                        {canManageUser(user) && (
+                                                                                            <X size={12} className="ms-1 pointer" onClick={() => toggleCompanyAccess(user, compId)} />
+                                                                                        )}
+                                                                                    </span>
+                                                                                ) : null;
+                                                                            })}
+                                                                            {accessibleCompanies.length > 2 && (
+                                                                                <span className="company-pill bg-light text-muted">+{accessibleCompanies.length - 2}</span>
+                                                                            )}
+                                                                        </>
+                                                                    );
+                                                                })()}
+                                                                {canManageUser(user) && (
+                                                                    <div className="position-relative">
+                                                                        <button
+                                                                            className="add-inline-btn"
+                                                                            title="Assign Company"
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                setOpenCompanyDropdownId(openCompanyDropdownId === user.id ? null : user.id);
+                                                                                setOpenCustomerDropdownId(null);
+                                                                                setDropdownSearch("");
+                                                                            }}
+                                                                        >
+                                                                            <Plus size={14} />
+                                                                        </button>
+                                                                        {openCompanyDropdownId === user.id && (
+                                                                            <div className="inline-dropdown shadow-lg border" onClick={(e) => e.stopPropagation()} style={{ right: 0, left: 'auto' }}>
+                                                                                <div className="p-2 border-bottom bg-light">
+                                                                                    <small className="fw-bold text-muted x-small">SELECT COMPANY</small>
+                                                                                </div>
+                                                                                <div className="p-2 border-bottom">
+                                                                                    <input
+                                                                                        type="text"
+                                                                                        className="form-control form-control-sm border-0 bg-light"
+                                                                                        placeholder="Search..."
+                                                                                        onClick={(e) => e.stopPropagation()}
+                                                                                        autoFocus
+                                                                                        value={dropdownSearch}
+                                                                                        onChange={(e) => setDropdownSearch(e.target.value)}
+                                                                                    />
+                                                                                </div>
+                                                                                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                                                    {companies
+                                                                                        .filter(c => c.companyName.toLowerCase().includes(dropdownSearch.toLowerCase()))
+                                                                                        .map(comp => (
+                                                                                            <div key={comp.id} className="inline-dropdown-item" onClick={() => { toggleCompanyAccess(user, comp.id); setOpenCompanyDropdownId(null); }}>
+                                                                                                <span>{comp.companyName}</span>
+                                                                                                {(user.permissions?.accessibleCompanies || []).includes(comp.id) && <Check size={14} className="text-success" />}
+                                                                                            </div>
+                                                                                        ))}
+                                                                                </div>
+                                                                            </div>
                                                                         )}
-                                                                    </>
-                                                                );
-                                                            })()}
-                                                            <button
-                                                                className="add-inline-btn"
-                                                                onClick={(e) => { e.stopPropagation(); setOpenCompanyDropdownId(openCompanyDropdownId === user.id ? null : user.id); }}
-                                                            >
-                                                                <Plus size={14} />
-                                                            </button>
-                                                            {openCompanyDropdownId === user.id && (
-                                                                <div className="inline-dropdown shadow-lg border">
-                                                                    {companies.map(comp => (
-                                                                        <div key={comp.id} className="inline-dropdown-item" onClick={() => { toggleCompanyAccess(user, comp.id); setOpenCompanyDropdownId(null); }}>
-                                                                            <span>{comp.companyName}</span>
-                                                                            {(user.permissions?.accessibleCompanies || []).includes(comp.id) && <Check size={14} className="text-success" />}
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                            )}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+
+                                                            {/* Customers Section */}
+                                                            <div className="d-flex flex-wrap gap-2 align-items-center">
+                                                                <small className="text-muted fw-bold me-1" style={{ fontSize: '0.65rem', minWidth: '60px' }}>CUSTOMERS:</small>
+                                                                {(() => {
+                                                                    const perms = typeof user.permissions === 'string' ?
+                                                                        JSON.parse(user.permissions || '{}') :
+                                                                        (user.permissions || {});
+                                                                    const accessibleCustomers = perms.accessibleCustomers || [];
+
+                                                                    return (
+                                                                        <>
+                                                                            {accessibleCustomers.slice(0, 3).map(custId => {
+                                                                                const cust = customers.find(c => c.id === custId);
+                                                                                return cust ? (
+                                                                                    <span key={custId} className="company-pill" title={cust.name} style={{ borderColor: '#e0f2fe', color: '#0369a1' }}>
+                                                                                        <User size={10} className="text-info opacity-75" />
+                                                                                        <span style={{ maxWidth: '80px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                                                            {cust.name}
+                                                                                        </span>
+                                                                                        {canManageUser(user) && (
+                                                                                            <X size={12} className="ms-1 pointer" onClick={() => toggleCustomerAccess(user, custId)} />
+                                                                                        )}
+                                                                                    </span>
+                                                                                ) : null;
+                                                                            })}
+                                                                            {accessibleCustomers.length > 3 && (
+                                                                                <span className="company-pill bg-light text-muted">+{accessibleCustomers.length - 3}</span>
+                                                                            )}
+                                                                        </>
+                                                                    );
+                                                                })()}
+                                                                {canManageUser(user) && (
+                                                                    <div className="position-relative">
+                                                                        <button
+                                                                            className="add-inline-btn"
+                                                                            style={{ color: '#0ea5e9', borderColor: '#0ea5e9' }}
+                                                                            title="Assign Customer"
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                setOpenCustomerDropdownId(openCustomerDropdownId === user.id ? null : user.id);
+                                                                                setOpenCompanyDropdownId(null);
+                                                                                setDropdownSearch("");
+                                                                            }}
+                                                                        >
+                                                                            <Plus size={14} />
+                                                                        </button>
+                                                                        {openCustomerDropdownId === user.id && (
+                                                                            <div className="inline-dropdown shadow-lg border" onClick={(e) => e.stopPropagation()} style={{ right: 0, left: 'auto' }}>
+                                                                                <div className="p-2 border-bottom bg-light">
+                                                                                    <small className="fw-bold text-muted x-small">SELECT CUSTOMER</small>
+                                                                                </div>
+                                                                                <div className="p-2 border-bottom">
+                                                                                    <input
+                                                                                        type="text"
+                                                                                        className="form-control form-control-sm border-0 bg-light"
+                                                                                        placeholder="Search..."
+                                                                                        onClick={(e) => e.stopPropagation()}
+                                                                                        autoFocus
+                                                                                        value={dropdownSearch}
+                                                                                        onChange={(e) => setDropdownSearch(e.target.value)}
+                                                                                    />
+                                                                                </div>
+                                                                                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                                                    {customers
+                                                                                        .filter(c => c.name.toLowerCase().includes(dropdownSearch.toLowerCase()))
+                                                                                        .map(cust => (
+                                                                                            <div key={cust.id} className="inline-dropdown-item" onClick={() => { toggleCustomerAccess(user, cust.id); setOpenCustomerDropdownId(null); }}>
+                                                                                                <span>{cust.name}</span>
+                                                                                                {(user.permissions?.accessibleCustomers || []).includes(cust.id) && <Check size={14} className="text-success" />}
+                                                                                            </div>
+                                                                                        ))}
+                                                                                </div>
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                            </div>
                                                         </>
                                                     )}
                                                 </div>

@@ -19,6 +19,9 @@ export const hasPermission = (module, action) => {
         // SUPER_ADMIN has full access always
         if (user.role === 'SUPER_ADMIN') return true;
 
+        // ADMIN has full access to 'users' module (UI handles target restrictions)
+        if (user.role === 'ADMIN' && module === 'users') return true;
+
         // Check if permissions exist for the specific module
         if (!perms || !perms[module]) {
             // Fallback: If it's a special action like send_invoice or record_payment

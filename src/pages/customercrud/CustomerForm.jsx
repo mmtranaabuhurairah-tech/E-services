@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export default function CustomerForm({ formData, setFormData, onSubmit, onCancel, isEditMode }) {
+export default function CustomerForm({ formData, setFormData, onSubmit, onCancel, isEditMode, companies }) {
   const [imagePreview, setImagePreview] = useState(formData.profilePicture);
 
   const handleImageChange = (e) => {
@@ -165,13 +165,18 @@ export default function CustomerForm({ formData, setFormData, onSubmit, onCancel
               <label className="form-label fw-semibold small">
                 <i className="bi bi-building me-1"></i>Company
               </label>
-              <input
-                type="text"
-                className="form-control"
-                value={formData.company || ''}
-                onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                placeholder="Company name"
-              />
+              <select
+                className="form-select"
+                value={formData.companyId || ''}
+                onChange={(e) => setFormData({ ...formData, companyId: e.target.value })}
+              >
+                <option value="">Select a Company</option>
+                {companies && companies.map(company => (
+                  <option key={company.id} value={company.id}>
+                    {company.companyName}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="col-12 col-md-6">

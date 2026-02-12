@@ -11,7 +11,7 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
     const matchesSearch = customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       customer.phone.includes(searchTerm) ||
-      (customer.company && customer.company.toLowerCase().includes(searchTerm.toLowerCase()));
+      (customer.Company?.companyName && customer.Company.companyName.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesStatus = filterStatus === 'All' || customer.status === filterStatus;
 
@@ -262,7 +262,8 @@ export default function CustomerList({ customers, onAdd, onEdit, onView, onDelet
                         </div>
                       </td>
                       <td>
-                        <div className="fw-medium">{customer.company || '-'}</div>
+                        {/* CHANGED: Use customer.Company?.companyName */}
+                        <div className="fw-medium">{customer.Company?.companyName || '-'}</div>
                         <div className="text-muted small">{customer.industry || 'N/A'}</div>
                       </td>
                       <td>

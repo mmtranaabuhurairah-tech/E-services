@@ -24,6 +24,9 @@ const Bank = require('./models/Bank');
 Company.hasMany(Bank, { foreignKey: 'companyId', as: 'banks' });
 Bank.belongsTo(Company, { foreignKey: 'companyId' });
 
+Company.hasMany(Customer, { foreignKey: 'companyId' });
+Customer.belongsTo(Company, { foreignKey: 'companyId' });
+
 Company.hasMany(Invoice, { foreignKey: 'companyId' });
 Invoice.belongsTo(Company, { foreignKey: 'companyId' });
 

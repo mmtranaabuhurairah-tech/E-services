@@ -741,15 +741,17 @@ const InvoiceManagement = () => {
                       }}
                     >
                       <option value="">Select Customer</option>
-                      {customers.map((customer) => (
-                        <option
-                          key={customer.id || customer.name}
-                          value={customer.name}
-                        >
-                          {customer.name}
-                          {customer.company ? ` (${customer.company})` : ''}
-                        </option>
-                      ))}
+                      {customers
+                        .filter(customer => !selectedCompany || !customer.companyId || customer.companyId === selectedCompany.id)
+                        .map((customer) => (
+                          <option
+                            key={customer.id || customer.name}
+                            value={customer.name}
+                          >
+                            {customer.name}
+                            {customer.company ? ` (${customer.company})` : ''}
+                          </option>
+                        ))}
                     </select>
                     <ErrorMessage field="customerName" />
                   </div>

@@ -40,6 +40,7 @@ const InvoiceList = () => {
   const columnButtonRef = useRef(null);
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, right: 0 });
+  const [rowDropdownPos, setRowDropdownPos] = useState({ top: 0, right: 0 }); // Added state for row dropdown
   const [visibleColumns, setVisibleColumns] = useState({
     id: true,
     customer: true,
@@ -577,102 +578,16 @@ const InvoiceList = () => {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  setRowDropdownPos({
+                                    top: rect.bottom,
+                                    right: window.innerWidth - rect.right
+                                  });
                                   setOpenDropdownId(openDropdownId === invoice.id ? null : invoice.id);
                                 }}
                               >
                                 <MoreVertical size={16} />
                               </button>
-                              {openDropdownId === invoice.id && (
-                                <ul className="dropdown-menu dropdown-menu-end show" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 1050 }}>
-                                  {hasPermission('invoices', 'update') && (
-                                    <li>
-                                      <button
-                                        className="dropdown-item d-flex align-items-center"
-                                        onClick={() => {
-                                          window.location.href = `/invoices/create?id=${invoice.id}`;
-
-                                        }}
-                                      >
-                                        <Pencil size={14} className="me-2" />Edit
-                                      </button>
-                                    </li>
-                                  )}
-                                  {hasPermission('invoices', 'delete') && (
-                                    <li>
-                                      <button
-                                        className="dropdown-item d-flex align-items-center"
-                                        onClick={() => {
-                                          deleteInvoice(invoice.id);
-                                          setOpenDropdownId(null);
-                                        }}
-                                      >
-                                        <Trash2 size={14} className="me-2" />Delete
-                                      </button>
-                                    </li>
-                                  )}
-                                  <li><hr className="dropdown-divider" /></li>
-                                  <li>
-                                    <a
-                                      href={`/invoices/view?id=${invoice.id}`}
-                                      className="dropdown-item d-flex align-items-center"
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        window.location.href = `/invoices/view?id=${invoice.id}`;
-                                        setOpenDropdownId(null);
-                                      }}
-                                    >
-                                      <Send size={14} className="me-2" /> View
-                                    </a>
-                                  </li>
-
-                                  {hasPermission('invoices', 'read') && (
-                                    <li>
-                                      <a className="dropdown-item d-flex align-items-center"
-                                        onClick={() => downloadInvoicePDF(invoice)}>
-                                        <FileDown size={14} className="me-2" />
-                                        Download PDF
-                                      </a>
-                                    </li>
-                                  )}
-                                  {hasPermission('send_invoice', 'read') && (
-                                    <li>
-                                      <a
-                                        className="dropdown-item d-flex align-items-center"
-                                        onClick={() => sendInvoiceByEmail(invoice)}
-                                      >
-                                        <Send size={14} className="me-2" />
-                                        Send on Email
-
-                                      </a>
-                                    </li>
-                                  )}
-                                  {invoice.status !== 'paid' && hasPermission('record_payment', 'read') && (
-                                    <li>
-                                      <button
-                                        className="dropdown-item d-flex align-items-center text-primary"
-                                        onClick={() => {
-                                          setSelectedInvoice(invoice);
-                                          setShowPaymentModal(true);
-                                          setOpenDropdownId(null);
-                                        }}
-                                      >
-                                        <DollarSign size={14} className="me-2" />
-                                        Record Payment
-                                      </button>
-                                    </li>
-                                  )}
-                                  {hasPermission('invoices', 'create') && (
-                                    <li>
-                                      <button
-                                        className="dropdown-item d-flex align-items-center"
-                                        onClick={() => cloneInvoice(invoice.id)}
-                                      >
-                                        <Copy size={14} className="me-2" />Clone as Invoice
-                                      </button>
-                                    </li>
-                                  )}
-                                </ul>
-                              )}
                             </div>
                           </td>
                         </tr>
@@ -743,6 +658,120 @@ const InvoiceList = () => {
           })}
         </ul>
       )}
+
+      {/* Row Action Dropdown - Rendered outside to prevent clipping */}
+      {openDropdownId && (() => {
+        const invoice = invoices.find(i => i.id === openDropdownId);
+        if (!invoice) return null;
+        return (
+          <ul
+            className="dropdown-menu show shadow-sm"
+            style={{
+              position: 'fixed',
+              top: `${rowDropdownPos.top}px`,
+              right: `${rowDropdownPos.right}px`,
+              zIndex: 9999,
+              display: 'block'
+            }}
+          >
+            {hasPermission('invoices', 'update') && (
+              <li>
+                <button
+                  className="dropdown-item d-flex align-items-center"
+                  onClick={() => {
+                    window.location.href = `/invoices/create?id=${invoice.id}`;
+                    setOpenDropdownId(null);
+                  }}
+                >
+                  <Pencil size={14} className="me-2" />Edit
+                </button>
+              </li>
+            )}
+            {hasPermission('invoices', 'delete') && (
+              <li>
+                <button
+                  className="dropdown-item d-flex align-items-center"
+                  onClick={() => {
+                    deleteInvoice(invoice.id);
+                    setOpenDropdownId(null);
+                  }}
+                >
+                  <Trash2 size={14} className="me-2" />Delete
+                </button>
+              </li>
+            )}
+            <li><hr className="dropdown-divider" /></li>
+            <li>
+              <a
+                href={`/invoices/view?id=${invoice.id}`}
+                className="dropdown-item d-flex align-items-center"
+                onClick={(e) => {
+                  e.preventDefault();
+                  window.location.href = `/invoices/view?id=${invoice.id}`;
+                  setOpenDropdownId(null);
+                }}
+              >
+                <Send size={14} className="me-2" /> View
+              </a>
+            </li>
+
+            {hasPermission('invoices', 'read') && (
+              <li>
+                <a className="dropdown-item d-flex align-items-center"
+                  onClick={() => {
+                    downloadInvoicePDF(invoice);
+                    setOpenDropdownId(null);
+                  }}>
+                  <FileDown size={14} className="me-2" />
+                  Download PDF
+                </a>
+              </li>
+            )}
+            {hasPermission('send_invoice', 'read') && (
+              <li>
+                <a
+                  className="dropdown-item d-flex align-items-center"
+                  onClick={() => {
+                    sendInvoiceByEmail(invoice);
+                    setOpenDropdownId(null);
+                  }}
+                >
+                  <Send size={14} className="me-2" />
+                  Send on Email
+                </a>
+              </li>
+            )}
+            {invoice.status !== 'paid' && hasPermission('record_payment', 'read') && (
+              <li>
+                <button
+                  className="dropdown-item d-flex align-items-center text-primary"
+                  onClick={() => {
+                    setSelectedInvoice(invoice);
+                    setShowPaymentModal(true);
+                    setOpenDropdownId(null);
+                  }}
+                >
+                  <DollarSign size={14} className="me-2" />
+                  Record Payment
+                </button>
+              </li>
+            )}
+            {hasPermission('invoices', 'create') && (
+              <li>
+                <button
+                  className="dropdown-item d-flex align-items-center"
+                  onClick={() => {
+                    cloneInvoice(invoice.id);
+                    setOpenDropdownId(null);
+                  }}
+                >
+                  <Copy size={14} className="me-2" />Clone as Invoice
+                </button>
+              </li>
+            )}
+          </ul>
+        );
+      })()}
 
       <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
