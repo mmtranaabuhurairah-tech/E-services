@@ -10,12 +10,16 @@ const ElegantLightTemplate = ({ invoice, totals }) => {
                 {/* Minimal Header */}
                 <div className="d-flex justify-content-between align-items-start mb-5 pb-4 border-bottom border-light">
                     <div>
-                        <h2 className="fw-light text-secondary mb-1">INVOICE</h2>
-                        <h4 className="fw-bold text-dark">{invoice.company?.name || "Mighty Media Tech"}</h4>
+                        <h2 className="fw-light text-secondary mb-1">
+                            {invoice.type === 'quotation' ? 'QUOTATION' : invoice.type === 'sales_order' ? 'SALES ORDER' : 'INVOICE'}
+                        </h2>
+                        <h4 className="fw-bold text-dark">{invoice.company?.companyName || "Mighty Media Tech"}</h4>
                     </div>
                     <div className="text-end">
                         <div className="mb-2">
-                            <span className="text-muted small text-uppercase fw-bold">Invoice Number</span>
+                            <span className="text-muted small text-uppercase fw-bold">
+                                {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'} Number
+                            </span>
                             <p className="mb-0 fw-bold">{invoice.id}</p>
                         </div>
                         <div>
@@ -36,9 +40,9 @@ const ElegantLightTemplate = ({ invoice, totals }) => {
                     </div>
                     <div className="col-6 text-end">
                         <h6 className="text-muted small text-uppercase fw-bold mb-3">From</h6>
-                        <h5 className="fw-bold mb-1">{invoice.company?.name || "Mighty Media Tech"}</h5>
+                        <h5 className="fw-bold mb-1">{invoice.company?.companyName || "Mighty Media Tech"}</h5>
                         <p className="text-muted small mb-1">{invoice.company?.email || "billing@mightymedia.com"}</p>
-                        <p className="text-muted small mb-0">{invoice.company?.address || "123 Business Street, NY"}</p>
+                        <p className="text-muted small mb-0">{invoice.company?.streetAddress || "123 Business Street, NY"}</p>
                     </div>
                 </div>
 

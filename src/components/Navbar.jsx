@@ -10,8 +10,24 @@ const Navbar = () => {
     const [companies, setCompanies] = useState([]);
     const [activeCompanyId, setActiveCompanyId] = useState(localStorage.getItem('activeCompanyId') || '');
     const [companyDropdownOpen, setCompanyDropdownOpen] = useState(false);
+    const [settings, setSettings] = useState({
+        appName: 'E-Services Pro',
+        theme: 'light',
+        accentColor: '#3b82f6',
+        glassmorphism: true
+    });
 
     useEffect(() => {
+        const loadSettings = () => {
+            const saved = localStorage.getItem('app_settings');
+            if (saved) {
+                setSettings(prev => ({ ...prev, ...JSON.parse(saved) }));
+            }
+        };
+
+        loadSettings();
+        window.addEventListener('settingsChanged', loadSettings);
+
         const storedUser = localStorage.getItem('user');
         if (storedUser) {
             try {
@@ -36,7 +52,13 @@ const Navbar = () => {
             }
         };
         loadCompaniesData();
+
+        return () => window.removeEventListener('settingsChanged', loadSettings);
     }, []);
+
+    useEffect(() => {
+        document.title = settings.appName;
+    }, [settings.appName]);
 
     const handleLogout = () => {
         localStorage.removeItem('token');
@@ -56,13 +78,25 @@ const Navbar = () => {
     const activeCompany = companies.find(c => String(c.id) === String(activeCompanyId));
 
     return (
-        <nav className="navbar navbar-expand-lg bg-white border-bottom sticky-top px-4 py-2 shadow-sm" style={{ zIndex: 900 }}>
+        <nav
+            className={`navbar navbar-expand-lg border-bottom sticky-top px-4 py-2 ${settings.theme === 'dark' ? 'bg-dark text-white' : 'bg-white text-dark'} ${settings.glassmorphism ? 'bg-opacity-70 backdrop-blur-md' : 'shadow-sm'}`}
+            style={{
+                zIndex: 900,
+                borderBottomColor: settings.theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
+                '--bs-primary': settings.accentColor,
+            }}
+        >
             <div className="container-fluid">
                 {/* Left side: Company Switcher */}
                 <div className="d-flex align-items-center">
                     <div className="dropdown">
                         <button
-                            className="btn btn-outline-primary d-flex align-items-center gap-2 px-3 py-1-5 rounded-3 fw-semibold shadow-sm"
+                            className="btn d-flex align-items-center gap-2 px-3 py-1-5 rounded-3 fw-semibold shadow-sm"
+                            style={{
+                                border: `1.5px solid ${settings.accentColor}`,
+                                color: settings.accentColor,
+                                background: 'transparent'
+                            }}
                             type="button"
                             onClick={() => setCompanyDropdownOpen(!companyDropdownOpen)}
                         >
@@ -77,18 +111,22 @@ const Navbar = () => {
                                 {companies.map(comp => (
                                     <li key={comp.id}>
                                         <button
-                                            className={`dropdown-item rounded-2 py-2 d-flex align-items-center justify-content-between ${String(activeCompanyId) === String(comp.id) ? 'bg-primary bg-opacity-10 text-primary' : ''}`}
+                                            className="dropdown-item rounded-2 py-2 d-flex align-items-center justify-content-between"
                                             onClick={() => handleCompanySwitch(comp.id)}
-                                            style={{ border: String(activeCompanyId) === String(comp.id) ? '1px solid rgba(var(--bs-primary-rgb), 0.2)' : '1px solid transparent' }}
+                                            style={{
+                                                backgroundColor: String(activeCompanyId) === String(comp.id) ? `${settings.accentColor}15` : 'transparent',
+                                                color: String(activeCompanyId) === String(comp.id) ? settings.accentColor : 'inherit'
+                                            }}
                                         >
                                             <div className="d-flex align-items-center gap-2">
-                                                <div className={`rounded-circle d-flex align-items-center justify-content-center ${String(activeCompanyId) === String(comp.id) ? 'bg-primary text-white' : 'bg-light text-primary'}`} style={{ width: 28, height: 28 }}>
+                                                <div className="rounded-circle d-flex align-items-center justify-content-center"
+                                                    style={{ width: 28, height: 28, background: String(activeCompanyId) === String(comp.id) ? settings.accentColor : '#f1f5f9', color: String(activeCompanyId) === String(comp.id) ? '#fff' : settings.accentColor }}>
                                                     <Building2 size={14} />
                                                 </div>
                                                 <span className={`small ${String(activeCompanyId) === String(comp.id) ? 'fw-bold' : 'fw-medium'}`}>{comp.companyName}</span>
                                             </div>
                                             {String(activeCompanyId) === String(comp.id) && (
-                                                <div className="bg-primary rounded-circle d-flex align-items-center justify-content-center" style={{ width: 16, height: 16 }}>
+                                                <div className="rounded-circle d-flex align-items-center justify-content-center" style={{ width: 16, height: 16, background: settings.accentColor }}>
                                                     <div style={{ width: 6, height: 6, background: '#fff', borderRadius: '50%' }} />
                                                 </div>
                                             )}
@@ -98,9 +136,10 @@ const Navbar = () => {
                                 {companies.length === 0 && <li className="px-3 py-2 text-muted small">No companies found</li>}
                             </ul>
                         )}
+
                         {companyDropdownOpen && (
                             <div
-                                style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999, background: 'transparent' }}
+                                style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999 }}
                                 onClick={() => setCompanyDropdownOpen(false)}
                             />
                         )}
@@ -114,11 +153,12 @@ const Navbar = () => {
                             type="button"
                             onClick={() => setDropdownOpen(!dropdownOpen)}
                         >
-                            <div className="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style={{ width: 36, height: 36 }}>
+                            <div className="text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm"
+                                style={{ width: 36, height: 36, background: settings.accentColor }}>
                                 <User size={18} />
                             </div>
                             <div className="d-none d-md-block text-start">
-                                <div className="fw-semibold small text-dark">{user?.name || 'User'}</div>
+                                <div className={`fw-semibold small ${settings.theme === 'dark' ? 'text-white' : 'text-dark'}`}>{user?.name || 'User'}</div>
                                 <div className="text-muted" style={{ fontSize: '0.7rem' }}>
                                     {user?.role === 'SUPER_ADMIN' ? 'Super Admin' : user?.role === 'ADMIN' ? 'Admin' : 'User'}
                                 </div>
@@ -131,7 +171,7 @@ const Navbar = () => {
                                 <li><h6 className="dropdown-header text-uppercase small fw-bold text-muted my-1">Account</h6></li>
                                 <li>
                                     <Link className="dropdown-item rounded-2 py-2 d-flex align-items-center gap-2" to="/profile" onClick={() => setDropdownOpen(false)}>
-                                        <Settings size={16} className="text-primary" /> My Profile
+                                        <User size={16} style={{ color: settings.accentColor }} /> My Profile
                                     </Link>
                                 </li>
                                 <li><hr className="dropdown-divider opacity-50 my-2" /></li>
@@ -149,6 +189,10 @@ const Navbar = () => {
                     </div>
                 </div>
             </div>
+            <style>{`
+                .backdrop-blur-md { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+                .hover-bg-light:hover { background-color: rgba(0,0,0,0.05) !important; }
+            `}</style>
         </nav>
     );
 };

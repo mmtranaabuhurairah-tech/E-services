@@ -18,8 +18,11 @@ const Customer = sequelize.define('Customer', {
         type: DataTypes.STRING,
         defaultValue: 'Individual' // Individual or Business
     },
-    companyName: DataTypes.STRING, // If B2B active
-    referenceId: DataTypes.STRING, // External ID
+    companyName: DataTypes.STRING,
+    businessAlias: DataTypes.STRING,
+    industry: DataTypes.STRING,
+    uniqueKey: DataTypes.STRING,
+    referenceId: DataTypes.STRING,
 
     // Address (Billing)
     country: DataTypes.STRING,
@@ -29,6 +32,7 @@ const Customer = sequelize.define('Customer', {
     postalCode: DataTypes.STRING,
 
     // Address (Shipping)
+    shippingName: DataTypes.STRING,
     shippingCountry: DataTypes.STRING,
     shippingState: DataTypes.STRING,
     shippingCity: DataTypes.STRING,
@@ -38,9 +42,18 @@ const Customer = sequelize.define('Customer', {
     // Financials
     currency: { type: DataTypes.STRING, defaultValue: 'PKR' },
     taxId: DataTypes.STRING,
+    taxRate: { type: DataTypes.FLOAT, defaultValue: 0.0 },
     openingBalance: { type: DataTypes.FLOAT, defaultValue: 0.0 },
     creditLimit: { type: DataTypes.FLOAT, defaultValue: 0.0 },
     paymentTerms: DataTypes.STRING, // e.g., Net 30
+    dueDateDays: { type: DataTypes.INTEGER, defaultValue: 30 },
+
+    // Contact (Additional)
+    whatsapp: DataTypes.STRING,
+    secondaryEmail: DataTypes.STRING,
+    website: DataTypes.STRING,
+    showEmailInvoice: { type: DataTypes.BOOLEAN, defaultValue: false },
+    showPhoneInvoice: { type: DataTypes.BOOLEAN, defaultValue: false },
 
     // Other
     notes: DataTypes.TEXT,
@@ -52,7 +65,7 @@ const Customer = sequelize.define('Customer', {
     // Relationship
     companyId: {
         type: DataTypes.INTEGER,
-        allowNull: true // Can be null if global customer, or strictly tied
+        allowNull: true
     },
     userId: {
         type: DataTypes.INTEGER,

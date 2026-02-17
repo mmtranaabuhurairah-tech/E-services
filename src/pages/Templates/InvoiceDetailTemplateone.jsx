@@ -40,11 +40,13 @@ function InvoiceDetailTemplateone({ invoice, totals }) {
                 <FileText className="text-white" size={32} />
               </div>
               <div>
-                <h1 className="text-4xl font-bold text-black" style={{ fontSize: '2.5rem' }}>Invoice</h1>
-                <p className="text-gray-600 text-sm">Mighty Media Tech</p>
+                <h1 className="text-4xl font-bold text-black" style={{ fontSize: '2.5rem' }}>
+                  {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Sales Order' : 'Invoice'}
+                </h1>
+                <p className="text-gray-600 text-sm">{invoice.company?.companyName || "Mighty Media Tech"}</p>
               </div>
             </div>
-            <p className="text-gray-500 text-sm max-w-sm">123 Business Street, NY 10001</p>
+            <p className="text-gray-500 text-sm max-w-sm">{invoice.company?.streetAddress || "123 Business Street, NY 10001"}</p>
           </div>
           <div className="text-end">
             <div className="inline-flex items-center gap-2 px-5 py-3 bg-black text-white rounded-lg shadow-md mb-4" style={{ backgroundColor: '#000', color: '#fff' }}>
@@ -52,7 +54,9 @@ function InvoiceDetailTemplateone({ invoice, totals }) {
               <p className="text-sm font-semibold mb-0">{invoice.status.toUpperCase()}</p>
             </div>
             <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-              <p className="text-xs text-gray-500 mb-1 font-bold">Invoice Number</p>
+              <p className="text-xs text-gray-500 mb-1 font-bold">
+                {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'} Number
+              </p>
               <p className="text-2xl font-bold text-black mb-0">{invoice.id}</p>
             </div>
           </div>
@@ -63,7 +67,7 @@ function InvoiceDetailTemplateone({ invoice, totals }) {
           <div className="col-md-4">
             <div className="bg-gray-50 rounded-lg p-6 border border-gray-200 h-100">
               <h6 className="font-bold text-black mb-4 flex items-center gap-2">
-                <FileText size={20} /> Invoice Details
+                <FileText size={20} /> {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'} Details
               </h6>
               <div className="space-y-3">
                 <div>
@@ -92,10 +96,10 @@ function InvoiceDetailTemplateone({ invoice, totals }) {
                 <Building2 size={20} /> Billing From
               </h6>
               <div className="space-y-1">
-                <p className="font-semibold text-gray-800 mb-1">Mighty Media Tech</p>
-                <p className="text-sm text-gray-600 mb-1">+1 (555) 001-2233</p>
-                <p className="text-sm text-gray-600 mb-0">billing@mightymedia.com</p>
-                <p className="text-xs text-gray-500 mt-2">GST: 243E45767889</p>
+                <p className="font-semibold text-gray-800 mb-1">{invoice.company?.companyName || "Mighty Media Tech"}</p>
+                <p className="text-sm text-gray-600 mb-1">{invoice.company?.phone || "+1 (555) 001-2233"}</p>
+                <p className="text-sm text-gray-600 mb-0">{invoice.company?.email || "billing@mightymedia.com"}</p>
+                <p className="text-xs text-gray-500 mt-2">VAT/Tax ID: {invoice.company?.taxId || "N/A"}</p>
               </div>
             </div>
           </div>
@@ -161,12 +165,12 @@ function InvoiceDetailTemplateone({ invoice, totals }) {
                   </h6>
                   <div className="space-y-2 small">
                     <div className="d-flex justify-content-between">
-                      <span className="text-gray-600">Bank Name:</span>
-                      <span className="font-semibold text-gray-800">ABC Bank</span>
+                      <span className="text-gray-600">Company:</span>
+                      <span className="font-semibold text-gray-800">{invoice.company?.companyName}</span>
                     </div>
                     <div className="d-flex justify-content-between">
                       <span className="text-gray-600">Account:</span>
-                      <span className="font-semibold text-gray-800">762455973212</span>
+                      <span className="font-semibold text-gray-800">{invoice.bankAccount || "Check Invoice"}</span>
                     </div>
                   </div>
                 </div>

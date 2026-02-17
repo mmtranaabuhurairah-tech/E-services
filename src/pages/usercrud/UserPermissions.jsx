@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import {
     User, Shield, Search, Plus, X, Lock, Check, Building2,
     Send, CreditCard, Eye, Edit2, Trash2, Settings, Users,
-    ChevronDown, ChevronUp, CheckCircle2, Circle
+    ChevronDown, ChevronUp, CheckCircle2, Circle, ShoppingCart, ScrollText, DollarSign
 } from "lucide-react";
 import { fetchUsers, updateUser, fetchCompanies, fetchCustomers } from "../../services/api";
 import { hasPermission } from "../../utils/permissions";
@@ -44,6 +44,9 @@ const UserPermissions = () => {
         { id: 'companies', label: 'Companies', icon: Building2, color: '#ff6b6b' },
         { id: 'customers', label: 'Customers', icon: User, color: '#4facfe' },
         { id: 'invoices', label: 'Invoices', icon: Send, color: '#6610f2' },
+        { id: 'sales_orders', label: 'Sales Orders', icon: ShoppingCart, color: '#fbbf24' },
+        { id: 'quotations', label: 'Quotations', icon: ScrollText, color: '#10b981' },
+        { id: 'payment_receipts', label: 'Receipts', icon: DollarSign, color: '#3b82f6' },
         { id: 'users', label: 'User Management', icon: Users, color: '#f59e0b' }
     ];
 

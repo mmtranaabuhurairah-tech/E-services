@@ -10,22 +10,22 @@ const ModernBoldTemplate = ({ invoice, totals }) => {
             <div className="sidebar bg-primary text-white p-5 d-flex flex-column justify-content-between" style={{ width: '30%' }}>
                 <div>
                     <div className="mb-5">
-                        <h4 className="fw-bold mb-1">MIGHTY MEDIA</h4>
-                        <p className="small opacity-75">TECH SOLUTIONS</p>
+                        <h4 className="fw-bold mb-1 text-uppercase">{invoice.company?.companyName || "MIGHTY MEDIA"}</h4>
+                        <p className="small opacity-75">{invoice.company?.tradeName || "TECH SOLUTIONS"}</p>
                     </div>
 
                     <div className="mb-5 pt-4">
                         <h6 className="text-uppercase small fw-bold mb-3 opacity-50">Information</h6>
                         <div className="small space-y-3">
-                            <p className="mb-2 d-flex align-items-center gap-2"><MapPin size={14} /> 123 Business St, NY</p>
-                            <p className="mb-2 d-flex align-items-center gap-2"><Mail size={14} /> billing@mmt.com</p>
-                            <p className="mb-0 d-flex align-items-center gap-2"><Phone size={14} /> +1 234 567 890</p>
+                            <p className="mb-2 d-flex align-items-center gap-2"><MapPin size={14} /> {invoice.company?.streetAddress || "123 Business St"}, {invoice.company?.city || "NY"}</p>
+                            <p className="mb-2 d-flex align-items-center gap-2"><Mail size={14} /> {invoice.company?.email || "billing@mmt.com"}</p>
+                            <p className="mb-0 d-flex align-items-center gap-2"><Phone size={14} /> {invoice.company?.phone || "+1 234 567 890"}</p>
                         </div>
                     </div>
                 </div>
 
                 <div className="opacity-50 small">
-                    <p className="mb-0">www.mightymedia.com</p>
+                    <p className="mb-0">{invoice.company?.website || "www.mightymedia.com"}</p>
                 </div>
             </div>
 
@@ -33,8 +33,12 @@ const ModernBoldTemplate = ({ invoice, totals }) => {
             <div className="main-content p-5 flex-grow-1 bg-white">
                 <div className="d-flex justify-content-between align-items-start mb-5 pb-3 border-bottom border-light">
                     <div>
-                        <h1 className="display-6 fw-bold text-primary mb-0">INVOICE</h1>
-                        <p className="text-muted">No: <span className="text-dark fw-bold">{invoice.id}</span></p>
+                        <h1 className="display-6 fw-bold text-primary mb-0">
+                            {invoice.type === 'quotation' ? 'QUOTATION' : invoice.type === 'sales_order' ? 'SALES ORDER' : 'INVOICE'}
+                        </h1>
+                        <p className="text-muted">
+                            {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'} No: <span className="text-dark fw-bold">{invoice.id}</span>
+                        </p>
                     </div>
                     <div className="text-end">
                         <p className="text-muted mb-0 small uppercase fw-bold">Issued on</p>

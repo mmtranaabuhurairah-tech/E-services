@@ -364,7 +364,7 @@ const exportUserData = async (req, res) => {
         const invoiceSheet = workbook.addWorksheet('Invoices');
         invoiceSheet.columns = [
             { header: 'ID', key: 'id', width: 10 },
-            { header: 'Invoice #', key: 'invoiceNumber', width: 20 },
+            { header: 'Invoice #', key: 'number', width: 20 },
             { header: 'Date', key: 'invoiceDate', width: 15 },
             { header: 'Due Date', key: 'dueDate', width: 15 },
             { header: 'Customer', key: 'customerSnapshot', width: 30 }, // JSON

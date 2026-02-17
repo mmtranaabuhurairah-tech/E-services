@@ -582,36 +582,53 @@ export default function CustomerCRUD({ initialView = 'list' }) {
       <div className="d-flex min-vh-100">
         <div className="flex-grow-1 py-4 px-4">
           <div className="container-fluid">
-            {currentScreen === 'list' && (
-              <CustomerList
-                customers={customers}
-                onAdd={hasPermission('customers', 'create') ? handleAdd : null}
-                onEdit={hasPermission('customers', 'update') ? handleEdit : null}
-                onView={hasPermission('customers', 'read') ? handleView : null}
-                onDelete={hasPermission('customers', 'delete') ? handleDelete : null}
-                onDownloadPDF={hasPermission('customers', 'read') ? handleDownloadPDF : null}
-                onDownloadSinglePDF={hasPermission('customers', 'read') ? handleDownloadSingleCustomerPDF : null}
-              />
-            )}
+            {loading ? (
+              <div className="text-center py-5">
+                <div className="spinner-border text-primary" role="status">
+                  <span className="visually-hidden">Loading...</span>
+                </div>
+                <p className="mt-2 text-muted">Loading customers...</p>
+              </div>
+            ) : error ? (
+              <div className="alert alert-danger" role="alert">
+                <i className="bi bi-exclamation-triangle-fill me-2"></i>
+                {error}
+                <button className="btn btn-sm btn-outline-danger ms-3" onClick={() => loadCustomers()}>Try Again</button>
+              </div>
+            ) : (
+              <>
+                {currentScreen === 'list' && (
+                  <CustomerList
+                    customers={customers}
+                    onAdd={hasPermission('customers', 'create') ? handleAdd : null}
+                    onEdit={hasPermission('customers', 'update') ? handleEdit : null}
+                    onView={hasPermission('customers', 'read') ? handleView : null}
+                    onDelete={hasPermission('customers', 'delete') ? handleDelete : null}
+                    onDownloadPDF={hasPermission('customers', 'read') ? handleDownloadPDF : null}
+                    onDownloadSinglePDF={hasPermission('customers', 'read') ? handleDownloadSingleCustomerPDF : null}
+                  />
+                )}
 
-            {(currentScreen === 'add' || currentScreen === 'edit') && (
-              <CustomerForm
-                formData={formData}
-                setFormData={setFormData}
-                onSubmit={handleSubmit}
-                onCancel={handleCancel}
-                isEditMode={currentScreen === 'edit'}
-                companies={companies} // Passing companies list
-              />
-            )}
+                {(currentScreen === 'add' || currentScreen === 'edit') && (
+                  <CustomerForm
+                    formData={formData}
+                    setFormData={setFormData}
+                    onSubmit={handleSubmit}
+                    onCancel={handleCancel}
+                    isEditMode={currentScreen === 'edit'}
+                    companies={companies} // Passing companies list
+                  />
+                )}
 
-            {currentScreen === 'view' && (
-              <CustomerView
-                customer={selectedCustomer}
-                onEdit={hasPermission('customers', 'update') ? handleEdit : null}
-                onDelete={hasPermission('customers', 'delete') ? handleDelete : null}
-                onBack={handleCancel}
-              />
+                {currentScreen === 'view' && (
+                  <CustomerView
+                    customer={selectedCustomer}
+                    onEdit={hasPermission('customers', 'update') ? handleEdit : null}
+                    onDelete={hasPermission('customers', 'delete') ? handleDelete : null}
+                    onBack={handleCancel}
+                  />
+                )}
+              </>
             )}
           </div>
         </div>

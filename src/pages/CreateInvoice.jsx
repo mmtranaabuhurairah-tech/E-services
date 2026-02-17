@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { ArrowLeft, Palette, Settings, Edit2 } from 'lucide-react';
 import TemplateRegistry from '../components/TemplateRegistry';
-import { createInvoice, updateInvoice, fetchInvoiceById, fetchInvoices, fetchCompanies, fetchCustomers, fetchNextInvoiceNumber } from '../services/api';
+import { createInvoice, updateInvoice, fetchInvoiceById, fetchInvoices, fetchCompanies, fetchCustomers, fetchNextNumber } from '../services/api';
 import { hasPermission } from '../utils/permissions';
 
 const InvoiceManagement = () => {
@@ -11,7 +11,7 @@ const InvoiceManagement = () => {
   const isEditMode = !!editInvoiceId;
 
   // Form state
-  const [invoiceNumber, setInvoiceNumber] = useState('');
+  const [number, setNumber] = useState('');
   const [referenceNumber, setReferenceNumber] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState('');
@@ -20,7 +20,9 @@ const InvoiceManagement = () => {
   const [databaseId, setDatabaseId] = useState(null);
   const [billedBy, setBilledBy] = useState('');
   const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState(''); // ← نیا فیلڈ: customer email
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerWhatsapp, setCustomerWhatsapp] = useState('');
   const [currency, setCurrency] = useState('USD');
   const [signatureName, setSignatureName] = useState('');
   const [signatureUrl, setSignatureUrl] = useState(''); // New state for signature image
@@ -82,6 +84,17 @@ const InvoiceManagement = () => {
     loadCompanies();
     loadCustomers();
 
+    // Default Settings logic
+    const savedSettings = localStorage.getItem('app_settings');
+    if (savedSettings && !isEditMode) {
+      try {
+        const parsed = JSON.parse(savedSettings);
+        if (parsed.currency) setCurrency(parsed.currency);
+        if (parsed.defaultTax !== undefined) setEnableTax(parsed.defaultTax);
+        if (parsed.defaultRoundOff !== undefined) setRoundOff(parsed.defaultRoundOff);
+      } catch (e) { console.error(e) }
+    }
+
     // Load selected template from gallery if exists
     const storedTemplate = localStorage.getItem('selectedTemplateForInvoice');
     if (storedTemplate && !isEditMode) {
@@ -120,7 +133,7 @@ const InvoiceManagement = () => {
         };
 
         setDatabaseId(invoiceToEdit.id);
-        setInvoiceNumber(invoiceToEdit.invoiceNumber || invoiceToEdit.id); // Prefer invoiceNumber
+        setNumber(invoiceToEdit.number || invoiceToEdit.id);
         setReferenceNumber(invoiceToEdit.referenceNumber || '');
         setInvoiceDate(convertDateToInput(invoiceToEdit.invoiceDate) || '2025-03-25');
 
@@ -133,6 +146,8 @@ const InvoiceManagement = () => {
         setBilledBy(invoiceToEdit.billedBy || '');
         setCustomerName(invoiceToEdit.customerSnapshot?.name || '');
         setCustomerEmail(invoiceToEdit.customerSnapshot?.email || '');
+        setCustomerPhone(invoiceToEdit.customerSnapshot?.phone || '');
+        setCustomerWhatsapp(invoiceToEdit.customerSnapshot?.whatsapp || '');
         setCurrency(invoiceToEdit.currency || 'USD');
         setSignatureName(invoiceToEdit.signatureName || 'Adrian');
         setNotes(invoiceToEdit.notes || '');
@@ -176,11 +191,14 @@ const InvoiceManagement = () => {
 
   const generateNewInvoiceNumber = async () => {
     try {
-      const { data } = await fetchNextInvoiceNumber();
-      setInvoiceNumber(data.invoiceNumber);
+      const { data } = await fetchNextNumber('invoice');
+      setNumber(data.number);
     } catch (e) {
       console.error("Error fetching next invoice number:", e);
-      setInvoiceNumber(`INV-${String(Date.now()).slice(-3)}`);
+      // Fallback with prefix
+      const savedSettings = localStorage.getItem('app_settings');
+      const prefix = savedSettings ? JSON.parse(savedSettings).invoicePrefix || 'INV-' : 'INV-';
+      setNumber(`${prefix}${String(Date.now()).slice(-3)}`);
     }
   };
 
@@ -329,10 +347,12 @@ const InvoiceManagement = () => {
     setIsSubmitting(true);
     try {
       const invoiceData = {
-        invoiceNumber: invoiceNumber, // Corrected from 'id' to 'invoiceNumber'
+        number,
         customerSnapshot: { // Corrected from 'customer' to 'customerSnapshot'
           name: customerName,
           email: customerEmail,
+          phone: customerPhone,
+          whatsapp: customerWhatsapp,
           avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(customerName)}`
         },
         invoiceDate: new Date(invoiceDate).toISOString().split('T')[0], // Corrected from 'createdOn'
@@ -361,10 +381,10 @@ const InvoiceManagement = () => {
 
       if (isEditMode) {
         await updateInvoice(databaseId || editInvoiceId, invoiceData);
-        alert(`Invoice ${invoiceNumber} updated successfully!`);
+        alert(`Invoice ${number} updated successfully!`);
       } else {
         await createInvoice(invoiceData);
-        alert(`Invoice ${invoiceNumber} created successfully!`);
+        alert(`Invoice ${number} created successfully!`);
       }
 
       // Redirect back to list
@@ -380,7 +400,7 @@ const InvoiceManagement = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [invoiceNumber, customerName, customerEmail, billedBy, status, invoiceDate, dueDate, showDueDate,
+  }, [number, customerName, customerEmail, billedBy, status, invoiceDate, dueDate, showDueDate,
     referenceNumber, currency, items, additionalCharges, globalDiscount, notes, terms,
     bankAccount, signatureName, signatureUrl, recurring, recurringFrequency, recurringInterval,
     totals.finalTotal, validateForm, isEditMode, editInvoiceId]);
@@ -472,7 +492,7 @@ const InvoiceManagement = () => {
           <ArrowLeft size={16} />
         </button>
         <h1 className="display-6 fw-bold mb-0">
-          {isEditMode ? `Edit Invoice - ${invoiceNumber}` : 'Create New Invoice'}
+          {isEditMode ? `Edit Invoice - ${number}` : 'Create New Invoice'}
         </h1>
       </div>
 
@@ -489,7 +509,7 @@ const InvoiceManagement = () => {
                     <input
                       type="text"
                       className="form-control bg-light"
-                      value={invoiceNumber}
+                      value={number}
                       readOnly
                       style={{ cursor: 'not-allowed' }}
                     />
@@ -737,6 +757,18 @@ const InvoiceManagement = () => {
                           setCustomerEmail(selectedCust.email);
                         } else {
                           setCustomerEmail('');
+                        }
+
+                        if (selectedCust?.phone || selectedCust?.mobile) {
+                          setCustomerPhone(selectedCust.phone || selectedCust.mobile);
+                        } else {
+                          setCustomerPhone('');
+                        }
+
+                        if (selectedCust?.whatsapp) {
+                          setCustomerWhatsapp(selectedCust.whatsapp);
+                        } else {
+                          setCustomerWhatsapp('');
                         }
                       }}
                     >

@@ -9,15 +9,17 @@ const ModernDarkTemplate = ({ invoice, totals }) => {
             {/* Header Band */}
             <div className="bg-dark text-white p-5 d-flex justify-content-between align-items-center">
                 <div>
-                    <h1 className="display-4 fw-bold mb-0 text-uppercase tracking-wider">Invoice</h1>
+                    <h1 className="display-4 fw-bold mb-0 text-uppercase tracking-wider">
+                        {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Sales Order' : 'Invoice'}
+                    </h1>
                     <p className="opacity-75 mb-0">No: {invoice.id}</p>
                 </div>
                 <div className="text-end">
                     <div className="d-flex align-items-center gap-2 justify-content-end mb-2">
                         <ShieldCheck className="text-warning" size={24} />
-                        <h4 className="fw-bold mb-0">Mighty Media</h4>
+                        <h4 className="fw-bold mb-0">{invoice.company?.companyName || "Mighty Media"}</h4>
                     </div>
-                    <p className="small opacity-75 mb-0">Professional Media Services</p>
+                    <p className="small opacity-75 mb-0">{invoice.company?.tradeName || "Professional Business Services"}</p>
                 </div>
             </div>
 
@@ -26,11 +28,11 @@ const ModernDarkTemplate = ({ invoice, totals }) => {
                 <div className="row mb-5 pb-4 border-bottom">
                     <div className="col-md-6">
                         <h6 className="text-uppercase text-muted fw-bold mb-3 small tracking-widest">Billed From</h6>
-                        <h5 className="fw-bold mb-2">Mighty Media Tech</h5>
+                        <h5 className="fw-bold mb-2">{invoice.company?.companyName || "Mighty Media Tech"}</h5>
                         <div className="text-muted small">
-                            <p className="mb-1 d-flex align-items-center gap-2"><MapPin size={14} /> 123 Business Street, NY 10001</p>
-                            <p className="mb-1 d-flex align-items-center gap-2"><Mail size={14} /> billing@mightymedia.com</p>
-                            <p className="mb-0 d-flex align-items-center gap-2"><Phone size={14} /> +1 (555) 001-2233</p>
+                            <p className="mb-1 d-flex align-items-center gap-2"><MapPin size={14} /> {invoice.company?.streetAddress || "123 Business Street"}, {invoice.company?.city || "NY"}</p>
+                            <p className="mb-1 d-flex align-items-center gap-2"><Mail size={14} /> {invoice.company?.email || "billing@mightymedia.com"}</p>
+                            <p className="mb-0 d-flex align-items-center gap-2"><Phone size={14} /> {invoice.company?.phone || "+1 (555) 001-2233"}</p>
                         </div>
                     </div>
                     <div className="col-md-6 text-md-end mt-4 mt-md-0">

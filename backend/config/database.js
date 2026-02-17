@@ -3,10 +3,15 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
-const sequelize = new Sequelize('e_services_db', 'root', '', {
-    host: 'localhost',
-    dialect: 'mysql',
-    logging: false, // Set to console.log to see SQL queries
-});
+const sequelize = new Sequelize(
+    process.env.DB_NAME || 'e_services_db',
+    process.env.DB_USER || 'root',
+    process.env.DB_PASS || '',
+    {
+        host: process.env.DB_HOST || 'localhost',
+        dialect: 'mysql',
+        logging: false,
+    }
+);
 
 module.exports = sequelize;

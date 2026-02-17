@@ -35,6 +35,10 @@ const UserForm = ({ user, onCancel, onSuccess }) => {
         permissions: {
             companies: { create: true, read: true, update: true, delete: false },
             customers: { create: true, read: true, update: true, delete: false },
+            invoices: { create: true, read: true, update: true, delete: false },
+            sales_orders: { create: true, read: true, update: true, delete: false },
+            quotations: { create: true, read: true, update: true, delete: false },
+            payment_receipts: { create: true, read: true, update: true, delete: false },
             accessibleCompanies: [],
             accessibleCustomers: []
         }
@@ -69,6 +73,10 @@ const UserForm = ({ user, onCancel, onSuccess }) => {
                 (user.permissions || {
                     companies: { create: true, read: true, update: true, delete: false },
                     customers: { create: true, read: true, update: true, delete: false },
+                    invoices: { create: true, read: true, update: true, delete: false },
+                    sales_orders: { create: true, read: true, update: true, delete: false },
+                    quotations: { create: true, read: true, update: true, delete: false },
+                    payment_receipts: { create: true, read: true, update: true, delete: false },
                     accessibleCompanies: [],
                     accessibleCustomers: []
                 });

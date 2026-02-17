@@ -17,12 +17,14 @@ const VibrantEmeraldTemplate = ({ invoice, totals }) => {
                             <div className="emerald-logo p-2 rounded-circle shadow-sm" style={{ background: '#ecfdf5' }}>
                                 <Award size={32} style={{ color: '#059669' }} />
                             </div>
-                            <h2 className="fw-bold mb-0" style={{ color: '#064e3b' }}>{invoice.company?.name || "Premium Services"}</h2>
+                            <h2 className="fw-bold mb-0" style={{ color: '#064e3b' }}>{invoice.company?.companyName || "Premium Services"}</h2>
                         </div>
-                        <p className="text-muted small ms-5 ps-3 mb-0">Delivering excellence in every project.</p>
+                        <p className="text-muted small ms-5 ps-3 mb-0">{invoice.company?.businessDescription || "Delivering excellence in every project."}</p>
                     </div>
                     <div className="col-4 text-end">
-                        <span className="badge px-4 py-2 mb-2" style={{ backgroundColor: '#059669', color: 'white', borderRadius: '20px' }}>INVOICE</span>
+                        <span className="badge px-4 py-2 mb-2" style={{ backgroundColor: '#059669', color: 'white', borderRadius: '20px' }}>
+                            {invoice.type === 'quotation' ? 'QUOTATION' : invoice.type === 'sales_order' ? 'SALES ORDER' : 'INVOICE'}
+                        </span>
                         <h5 className="fw-bold mb-0">#{invoice.id}</h5>
                     </div>
                 </div>

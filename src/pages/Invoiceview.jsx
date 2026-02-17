@@ -19,14 +19,15 @@ import {
   Palette,
   Clock,
   CheckCircle2,
-  X
+  X,
+  MessageCircle
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import emailjs from '@emailjs/browser';
 import RecordPaymentModal from '../components/RecordPaymentModal';
+import PaymentReceiptModal from '../components/PaymentReceiptModal';
 import TemplateRegistry from '../components/TemplateRegistry';
-import { fetchInvoiceById, recordPayment } from '../services/api';
+import { fetchInvoiceById, recordPayment, fetchCompanyById, updateInvoice, sendDocumentEmail } from '../services/api';
 import { hasPermission } from '../utils/permissions';
 
 // import { useSearchParams } from 'react-router-dom'; (ensure this is imported at top)
@@ -36,7 +37,9 @@ const InvoiceView = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('details');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [userTemplates, setUserTemplates] = useState([]);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
 
   useEffect(() => {
     const loadInvoice = async () => {
@@ -50,6 +53,17 @@ const InvoiceView = () => {
         const { data: foundInvoice } = await fetchInvoiceById(invoiceId);
 
         if (foundInvoice) {
+          // Fetch company details if not included
+          let companyData = foundInvoice.company;
+          if (!companyData && foundInvoice.companyId) {
+            try {
+              const { data: comp } = await fetchCompanyById(foundInvoice.companyId);
+              companyData = comp;
+            } catch (err) {
+              console.error("Error fetching company info:", err);
+            }
+          }
+
           const toNum = (val) => {
             const num = parseFloat(val);
             return isNaN(num) ? 0 : num;
@@ -71,7 +85,7 @@ const InvoiceView = () => {
 
           const formattedInvoice = {
             ...foundInvoice,
-            id: foundInvoice.invoiceNumber || foundInvoice.id,
+            id: foundInvoice.number || foundInvoice.id,
             dbId: foundInvoice.id,
             items: formattedItems,
             additionalCharges: formattedCharges,
@@ -80,7 +94,8 @@ const InvoiceView = () => {
             subtotal: toNum(foundInvoice.subtotal || formattedItems.reduce((sum, item) => sum + item.amount, 0)),
             taxTotal: toNum(foundInvoice.taxTotal || formattedItems.reduce((sum, item) => sum + ((item.amount * item.tax) / 100), 0)),
             discountTotal: toNum(foundInvoice.discountTotal || 0),
-            customer: foundInvoice.customerSnapshot || { name: 'Unknown Customer', email: '', phone: '', avatar: '' },
+            customer: { ...(foundInvoice.Customer || {}), ...(foundInvoice.customerSnapshot || {}) },
+            company: companyData || { companyName: 'Mighty Media Tech', streetAddress: '123 Business Street', city: 'NY', state: 'NY', postalCode: '10001', email: 'contact@mmt.com', phone: '+1 234 567 890' },
             amount: toNum(foundInvoice.totalAmount || foundInvoice.amount),
             paid: toNum(foundInvoice.amountPaid || foundInvoice.paid),
             globalDiscount: toNum(foundInvoice.globalDiscount),
@@ -122,19 +137,19 @@ const InvoiceView = () => {
     // Company Header
     doc.setFontSize(24);
     doc.setTextColor(0, 102, 204);
-    doc.text('INVOICE', 14, 25);
+    doc.text((invoice.type === 'quotation' ? 'QUOTATION' : invoice.type === 'sales_order' ? 'SALES ORDER' : 'INVOICE'), 14, 25);
 
     doc.setFontSize(10);
     doc.setTextColor(0, 0, 0);
 
     // Left column - Company Info
-    doc.text('Mighty Media Tech', 14, 40);
-    doc.text('123 Business Street', 14, 46);
-    doc.text('City, State 12345', 14, 52);
-    doc.text('contact@mmt.com | +1 234 567 890', 14, 58);
+    doc.text(invoice.company.companyName || 'Mighty Media Tech', 14, 40);
+    doc.text(invoice.company.streetAddress || '123 Business Street', 14, 46);
+    doc.text(`${invoice.company.city || ''}, ${invoice.company.state || ''} ${invoice.company.postalCode || ''}`, 14, 52);
+    doc.text(`${invoice.company.email || ''} | ${invoice.company.phone || ''}`, 14, 58);
 
     // Right column - Invoice Info
-    doc.text(`Invoice No: ${invoice.id}`, 150, 40);
+    doc.text(`${invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'} No: ${invoice.id}`, 150, 40);
     doc.text(`Date: ${invoice.createdOn}`, 150, 46);
     doc.text(`Due Date: ${invoice.dueDate || 'N/A'}`, 150, 52);
     doc.text(`Status: ${invoice.status.toUpperCase()}`, 150, 58);
@@ -153,23 +168,23 @@ const InvoiceView = () => {
         item.product,
         item.quantity.toString(),
         item.unit || 'Pcs',
-        `$${item.rate.toFixed(2)}`,
+        `₨ ${item.rate.toLocaleString()}`,
         `${item.tax}%`,
-        `$${item.amount.toFixed(2)}`
+        `₨ ${item.amount.toLocaleString()}`
       ]);
 
       autoTable(doc, {
         startY: 100,
         head: [['Product', 'Qty', 'Unit', 'Rate', 'Tax %', 'Amount']],
         body: tableData,
-        headStyles: { fillColor: [0, 102, 204] },
+        headStyles: { fillColor: [0, 0, 0] }, // Professional Black
         styles: { fontSize: 9 },
         columnStyles: {
           0: { cellWidth: 70 },
           1: { cellWidth: 20 },
           2: { cellWidth: 30 },
           3: { cellWidth: 30 },
-          4: { cellWidth: 30 },
+          4: { cellWidth: 20 },
           5: { cellWidth: 30 }
         }
       });
@@ -183,39 +198,39 @@ const InvoiceView = () => {
 
     // Subtotal
     doc.text('Subtotal:', 130, finalY + 10);
-    doc.text(`$${invoice.subtotal.toFixed(2)}`, 180, finalY + 10, { align: 'right' });
+    doc.text(`₨ ${invoice.subtotal.toLocaleString()}`, 180, finalY + 10, { align: 'right' });
 
     // Tax
     if (invoice.taxTotal > 0) {
       doc.text('Tax:', 130, finalY + 17);
-      doc.text(`$${invoice.taxTotal.toFixed(2)}`, 180, finalY + 17, { align: 'right' });
+      doc.text(`₨ ${invoice.taxTotal.toLocaleString()}`, 180, finalY + 17, { align: 'right' });
     }
 
     // Discount
     if (invoice.discountTotal > 0) {
       doc.text('Discount:', 130, finalY + 24);
-      doc.text(`-$${invoice.discountTotal.toFixed(2)}`, 180, finalY + 24, { align: 'right' });
+      doc.text(`-₨ ${invoice.discountTotal.toLocaleString()}`, 180, finalY + 24, { align: 'right' });
     }
 
     // Total
     doc.setFontSize(12);
     doc.setFont(undefined, 'bold');
     doc.text('Total:', 130, finalY + 35);
-    doc.text(`$${invoice.amount.toFixed(2)}`, 180, finalY + 35, { align: 'right' });
+    doc.text(`₨ ${invoice.amount.toLocaleString()}`, 180, finalY + 35, { align: 'right' });
 
     // Paid Amount
     if (invoice.paid > 0) {
       doc.setFont(undefined, 'normal');
       doc.setTextColor(0, 128, 0);
       doc.text('Paid:', 130, finalY + 42);
-      doc.text(`$${invoice.paid.toFixed(2)}`, 180, finalY + 42, { align: 'right' });
+      doc.text(`₨ ${invoice.paid.toLocaleString()}`, 180, finalY + 42, { align: 'right' });
 
       // Balance Due
       const balanceDue = invoice.amount - invoice.paid;
       if (balanceDue > 0) {
         doc.setTextColor(220, 53, 69);
         doc.text('Balance Due:', 130, finalY + 49);
-        doc.text(`$${balanceDue.toFixed(2)}`, 180, finalY + 49, { align: 'right' });
+        doc.text(`₨ ${balanceDue.toLocaleString()}`, 180, finalY + 49, { align: 'right' });
       }
     }
 
@@ -233,7 +248,7 @@ const InvoiceView = () => {
     doc.setFontSize(8);
     doc.setTextColor(128, 128, 128);
     doc.text('Thank you for your business!', 14, doc.internal.pageSize.height - 20);
-    doc.text('Mighty Media Tech | www.mightymediatech.com', 14, doc.internal.pageSize.height - 15);
+    doc.text(`${invoice.company.companyName} | ${invoice.company.website || ''}`, 14, doc.internal.pageSize.height - 15);
 
     doc.save(`${invoice.id}_invoice.pdf`);
   };
@@ -308,7 +323,7 @@ const InvoiceView = () => {
 
       const formattedInvoice = {
         ...updatedInvoiceData,
-        id: updatedInvoiceData.invoiceNumber || updatedInvoiceData.id,
+        id: updatedInvoiceData.number || updatedInvoiceData.id,
         dbId: updatedInvoiceData.id,
         items: formattedItems,
         amount: toNum(updatedInvoiceData.totalAmount || updatedInvoiceData.amount),
@@ -326,19 +341,29 @@ const InvoiceView = () => {
     }
   };
 
-  const handleTemplateChange = (e) => {
+  const handleTemplateChange = async (e) => {
     const newId = parseInt(e.target.value);
     const updatedInvoice = { ...invoice, templateId: newId };
     setInvoice(updatedInvoice);
 
-    // Save to localStorage
-    const storedInvoices = localStorage.getItem('invoices');
-    if (storedInvoices) {
-      const invoices = JSON.parse(storedInvoices);
-      const updatedInvoices = invoices.map(inv =>
-        inv.id === invoice.id ? { ...inv, templateId: newId } : inv
-      );
-      localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
+    try {
+      // Sync with backend
+      await updateInvoice(invoice.dbId || invoice.id, { templateId: newId });
+
+      // Also update local storage if it's there (optional but helpful)
+      const storedInvoices = localStorage.getItem('invoices');
+      if (storedInvoices) {
+        const invoices = JSON.parse(storedInvoices);
+        const updatedInvoices = invoices.map(inv =>
+          inv.id === invoice.id ? { ...inv, templateId: newId } : inv
+        );
+        localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
+      }
+
+      console.log(`Template updated to ID ${newId} on backend.`);
+    } catch (err) {
+      console.error("Error updating template on backend:", err);
+      alert("Failed to save template selection to database.");
     }
   };
 
@@ -350,6 +375,71 @@ const InvoiceView = () => {
     window.print();
     document.body.innerHTML = originalContent;
     window.location.reload();
+  };
+
+  const handleShareWhatsApp = async () => {
+    if (!invoice) return;
+
+    // Smart Share (Best for Mobile)
+    if (navigator.share && navigator.canShare) {
+      try {
+        const doc = new jsPDF();
+        doc.setFontSize(20);
+        doc.text((invoice.type === 'quotation' ? 'QUOTATION' : invoice.type === 'sales_order' ? 'SALES ORDER' : 'INVOICE'), 105, 20, { align: "center" });
+        doc.setFontSize(12);
+        doc.text(`${invoice.type === 'quotation' ? 'Quote' : 'Doc'} #: ${invoice.id}`, 20, 40);
+        doc.text(`Customer: ${invoice.customer.name}`, 20, 50);
+        const tableData = invoice.items.map(item => [item.product, item.quantity, item.rate.toLocaleString(), item.amount.toLocaleString()]);
+        autoTable(doc, { startY: 60, head: [['Product', 'Qty', 'Rate', 'Amount']], body: tableData });
+        const pdfBlob = doc.output('blob');
+        const file = new File([pdfBlob], `${invoice.type}_${invoice.id}.pdf`, { type: 'application/pdf' });
+
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `${invoice.type} ${invoice.id}`,
+            text: `Assalam-o-Alaikum, here is your ${invoice.type} ${invoice.id}.`
+          });
+          return;
+        }
+      } catch (err) { console.log("Share failed:", err); }
+    }
+
+    const customerPhone = invoice.customer?.whatsapp || invoice.customer?.phone || invoice.customer?.mobile || '';
+    if (!customerPhone) {
+      alert('Customer phone number not found!');
+      return;
+    }
+    const message = `Assalam-o-Alaikum, here is your ${invoice.type === 'quotation' ? 'quotation' : invoice.type === 'sales_order' ? 'sales order' : 'invoice'} ${invoice.id} for the amount of Rs ${invoice.amount.toLocaleString()}.\n\n(Note: Download PDF and send as attachment).`;
+    const encodedMessage = encodeURIComponent(message);
+
+    let phone = customerPhone.replace(/[^0-9]/g, '');
+    if (phone.startsWith('0')) phone = '92' + phone.substring(1);
+
+    window.open(`https://wa.me/${phone}?text=${encodedMessage}`, '_blank');
+  };
+
+  const handleSendEmail = async () => {
+    if (!invoice) return;
+    const customerEmail = invoice.customer?.email;
+    if (!customerEmail) {
+      alert('Customer email not found!');
+      return;
+    }
+
+    setIsSendingEmail(true);
+    try {
+      await sendDocumentEmail(invoice.dbId, {
+        recipientEmail: customerEmail,
+        recipientName: invoice.customer.name
+      });
+      alert(`${invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Sales order' : 'Invoice'} sent successfully to ${customerEmail}`);
+    } catch (error) {
+      console.error('Error sending email:', error);
+      alert('Failed to send email. Please check server logs.');
+    } finally {
+      setIsSendingEmail(false);
+    }
   };
 
   if (isLoading) {
@@ -418,9 +508,11 @@ const InvoiceView = () => {
                 <ArrowLeft size={18} />
               </button>
               <div>
-                <h1 className="h3 fw-bold mb-0">Invoice Details</h1>
+                <h1 className="h3 fw-bold mb-0">
+                  {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Sales Order' : 'Invoice'} Details
+                </h1>
                 <p className="text-muted mb-0 small">
-                  Invoice: <span className="fw-semibold">{invoice.id}</span> |
+                  {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'}: <span className="fw-semibold">{invoice.id}</span> |
                   Customer: <span className="fw-semibold">{invoice.customer.name}</span>
                 </p>
               </div>
@@ -441,7 +533,7 @@ const InvoiceView = () => {
                   className="btn btn-primary"
                   onClick={() => window.location.href = `/invoices/create?id=${invoice.id}`}
                 >
-                  <Edit size={16} className="me-2" />Edit Invoice
+                  <Edit size={16} className="me-2" />Edit {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'}
                 </button>
               )}
             </div>
@@ -492,7 +584,7 @@ const InvoiceView = () => {
                     onChange={handleTemplateChange}
                   >
                     <optgroup label="Default Templates">
-                      {TemplateRegistry.getTemplates().map(tmpl => (
+                      {TemplateRegistry.getTemplates('invoice').map(tmpl => (
                         <option key={tmpl.id} value={tmpl.id}>{tmpl.name}</option>
                       ))}
                     </optgroup>
@@ -511,14 +603,18 @@ const InvoiceView = () => {
               {/* Status Card */}
               <div className="card border-0 shadow-sm mb-4">
                 <div className="card-body">
-                  <h6 className="fw-bold mb-3">Invoice Status</h6>
+                  <h6 className="fw-bold mb-3">
+                    {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'} Status
+                  </h6>
+                  Kinder update, Invoice status to generic status.
                   <div className="mb-3">
                     {getStatusBadge(invoice.status)}
                   </div>
 
                   <div className="small">
                     <div className="d-flex justify-content-between mb-2">
-                      <span className="text-muted">Invoice ID:</span>
+                      <span className="text-muted">{invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'} ID:</span>
+                      Kinder update label.
                       <span className="fw-semibold">{invoice.id}</span>
                     </div>
                     <div className="d-flex justify-content-between mb-2">
@@ -539,98 +635,72 @@ const InvoiceView = () => {
                 </div>
               </div>
 
-              {/* Quick Actions */}
+              {/* Share & Action Card */}
+              <div className="card shadow-sm border-0 mb-4">
+                <div className="card-body">
+                  <h6 className="fw-bold mb-3">Share & Action</h6>
+                  <div className="d-grid gap-2">
+                    <button
+                      className="btn btn-success d-flex align-items-center justify-content-center gap-2"
+                      onClick={handleShareWhatsApp}
+                    >
+                      <MessageCircle size={18} />
+                      Share on WhatsApp
+                    </button>
+                    <button
+                      className="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2"
+                      onClick={handleSendEmail}
+                      disabled={isSendingEmail}
+                    >
+                      {isSendingEmail ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <Mail size={18} />
+                          Send via Email
+                        </>
+                      )}
+                    </button>
+                    <button className="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2" onClick={handlePrint}>
+                      <Printer size={18} />
+                      Print {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'}
+                    </button>
+                    <button className="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2" onClick={downloadInvoicePDF}>
+                      <Download size={18} />
+                      Download PDF
+                    </button>
+                    {(invoice.status !== 'paid' && invoice.status !== 'cancelled') && hasPermission('record_payment', 'read') && (
+                      <button
+                        className="btn btn-primary d-flex align-items-center justify-content-center gap-2"
+                        onClick={handleRecordPayment}
+                      >
+                        <DollarSign size={18} /> Record Payment
+                      </button>
+                    )}
+                    <button
+                      className="btn btn-outline-info d-flex align-items-center justify-content-center gap-2 border-dark"
+                      onClick={() => setShowReceiptModal(true)}
+                    >
+                      <FileText size={18} /> View Payment Receipt
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Actions (Legacy/Additional) */}
               <div className="card border-0 shadow-sm mb-4">
                 <div className="card-body">
-                  <h6 className="fw-bold mb-3">Quick Actions</h6>
+                  <h6 className="fw-bold mb-3">Settings</h6>
                   <div className="d-grid gap-2">
                     {hasPermission('invoices', 'update') && (
                       <button
-                        className="btn btn-outline-primary"
+                        className="btn btn-outline-secondary"
                         onClick={() => window.location.href = `/invoices/create?id=${invoice.id}`}
                       >
-                        <Edit size={16} className="me-2" /> Edit Invoice
-                      </button>
-                    )}
-                    {hasPermission('invoices', 'read') && (
-                      <>
-                        <button className="btn btn-outline-secondary" onClick={downloadInvoicePDF}>
-                          <Download size={16} className="me-2" /> Download PDF
-                        </button>
-                        <button className="btn btn-outline-secondary" onClick={handlePrint}>
-                          <Printer size={16} className="me-2" /> Print Invoice
-                        </button>
-                      </>
-                    )}
-                    {hasPermission('send_invoice', 'read') && (
-                      <button
-                        className="btn btn-outline-info"
-                        onClick={() => {
-                          if (!invoice) return;
-                          let customerEmail = invoice.customer?.email || '';
-                          if (!customerEmail.trim()) {
-                            customerEmail = prompt("Please enter customer's email address:", "mmt.ranaabuhurairah@gmail.com");
-                            if (!customerEmail || !customerEmail.includes('@')) {
-                              alert("Valid email is required.");
-                              return;
-                            }
-                          }
-
-                          alert("Generating PDF and sending email...");
-
-                          const doc = new jsPDF();
-                          // Professional Monochrome PDF
-                          doc.setFontSize(22);
-                          doc.text('INVOICE', 14, 25);
-                          doc.setFontSize(10);
-                          doc.text('Mighty Media Tech', 14, 35);
-                          doc.text(`Invoice ID: ${invoice.id}`, 150, 35);
-
-                          if (invoice.items && invoice.items.length > 0) {
-                            autoTable(doc, {
-                              startY: 50,
-                              head: [['Product', 'Qty', 'Rate', 'Amount']],
-                              body: invoice.items.map(item => [item.product, item.quantity, `$${item.rate}`, `$${item.amount.toFixed(2)}`]),
-                              headStyles: { fillColor: [0, 0, 0] }
-                            });
-                          }
-
-                          const pdfBase64 = doc.output('datauristring');
-
-                          const templateParams = {
-                            to_email: customerEmail,
-                            customer_name: invoice.customer.name,
-                            invoice_number: invoice.id,
-                            invoice_date: invoice.createdOn,
-                            status: invoice.status.toUpperCase(),
-                            total_amount: `$${invoice.amount.toFixed(2)}`,
-                            subtotal: `$${invoice.subtotal.toFixed(2)}`,
-                            bank_details: invoice.bankAccount || 'Check invoice for bank details',
-                            content: pdfBase64
-                          };
-
-                          emailjs.send(
-                            'service_gag1ctb',
-                            'template_yrqpb8e',
-                            templateParams,
-                            '0gbdurGip-DiD6r3t'
-                          ).then(() => {
-                            alert(`Invoice sent to ${customerEmail}!`);
-                          }).catch(err => {
-                            console.error(err);
-                            alert("Failed to send email.");
-                          });
-                        }}
-                      >
-                        <Send size={16} className="me-2" /> Send via Email
-                      </button>
-                    )}
-                    {(invoice.status !== 'paid' && invoice.status !== 'cancelled') && hasPermission('record_payment', 'read') && (
-                      <button
-                        className="btn btn-outline-success"
-                        onClick={handleRecordPayment}
-                      >
-                        <DollarSign size={16} className="me-2" /> Record Payment
+                        <Edit size={16} className="me-2" /> Edit Details
                       </button>
                     )}
                   </div>
@@ -714,6 +784,12 @@ const InvoiceView = () => {
         show={showPaymentModal}
         onClose={() => setShowPaymentModal(false)}
         onSave={handleSavePayment}
+      />
+
+      <PaymentReceiptModal
+        show={showReceiptModal}
+        invoice={invoice}
+        onClose={() => setShowReceiptModal(false)}
       />
 
       <style>{`

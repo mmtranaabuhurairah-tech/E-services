@@ -7,7 +7,7 @@ const Invoice = sequelize.define('Invoice', {
         autoIncrement: true,
         primaryKey: true
     },
-    invoiceNumber: {
+    number: {
         type: DataTypes.STRING,
         allowNull: false,
         unique: false
@@ -58,6 +58,10 @@ const Invoice = sequelize.define('Invoice', {
     recurringInterval: DataTypes.STRING,
 
     // Metadata
+    type: {
+        type: DataTypes.ENUM('invoice', 'quotation', 'sales_order', 'delivery_challan'),
+        defaultValue: 'invoice'
+    },
     userId: {
         type: DataTypes.INTEGER,
         allowNull: false,

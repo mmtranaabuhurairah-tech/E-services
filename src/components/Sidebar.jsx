@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { NavLink } from "react-router-dom";
 import {
@@ -12,6 +12,11 @@ import {
   Shield,
   ChevronDown,
   LayoutDashboard,
+  Settings as SettingsIcon,
+  ShoppingCart,
+  ScrollText,
+  DollarSign,
+  Truck,
 } from "lucide-react";
 
 import { hasPermission } from '../utils/permissions';
@@ -84,7 +89,34 @@ const SidebarItem = ({ icon: Icon, text, children, expanded }) => {
 
 const Sidebar = ({ onExpandChange }) => {
   const [expanded, setExpanded] = useState(false);
-  
+  const [settings, setSettings] = useState({ sidebarMode: 'hover', theme: 'light' });
+
+  useEffect(() => {
+    const loadSettings = () => {
+      const saved = localStorage.getItem('app_settings');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setSettings(parsed);
+        if (parsed.sidebarMode === 'static') {
+          handleExpand(true);
+        } else {
+          handleExpand(false);
+        }
+      }
+    };
+
+    loadSettings();
+    window.addEventListener('settingsChanged', loadSettings);
+    return () => window.removeEventListener('settingsChanged', loadSettings);
+  }, []);
+
+  const handleExpand = (value) => {
+    // Only allow hover behavior if mode is 'hover'
+    if (settings.sidebarMode === 'static' && !value) return; 
+    setExpanded(value);
+    if (onExpandChange) onExpandChange(value);
+  };
+
   // Get role with fallback
   let userRole = localStorage.getItem('role');
   
@@ -104,11 +136,6 @@ const Sidebar = ({ onExpandChange }) => {
       userRole = 'USER';
     }
   }
-
-  const handleExpand = (value) => {
-    setExpanded(value);
-    if (onExpandChange) onExpandChange(value);
-  };
 
   return (
     <>
@@ -158,7 +185,7 @@ const Sidebar = ({ onExpandChange }) => {
           height: '100vh',
           width: expanded ? '270px' : '80px',
           transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-          background: '#000000',
+          background: settings.theme === 'dark' ? '#000000' : '#1e293b',
           borderRight: '1px solid rgba(255, 255, 255, 0.1)',
           boxShadow: '4px 0 24px rgba(0, 0, 0, 0.5)',
           position: 'fixed',
@@ -204,8 +231,9 @@ const Sidebar = ({ onExpandChange }) => {
             to="/"
             className="nav-link-item d-flex align-items-center gap-2 text-decoration-none mb-3"
             style={({ isActive }) => ({
-              color: isActive ? '#000' : 'rgba(255, 255, 255, 0.7)',
-              background: isActive ? '#ffffff' : 'transparent',
+              color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.7)',
+              background: isActive ? 'var(--primary-color)' : 'transparent',
+              boxShadow: isActive ? '0 8px 16px var(--primary-glow)' : 'none',
               padding: '0.75rem 1rem',
               borderRadius: '0.75rem',
               fontSize: '0.95rem',
@@ -224,11 +252,9 @@ const Sidebar = ({ onExpandChange }) => {
               to="/company/crud"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? '#ffffff'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive ? 'var(--primary-color)' : 'transparent',
+                boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
@@ -247,7 +273,7 @@ const Sidebar = ({ onExpandChange }) => {
                         top: 0,
                         bottom: 0,
                         width: '4px',
-                        background: '#000',
+                        background: '#fff',
                       }}
                     />
                   )}
@@ -263,11 +289,9 @@ const Sidebar = ({ onExpandChange }) => {
               to="/company/list"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? '#ffffff'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive ? 'var(--primary-color)' : 'transparent',
+                boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
@@ -286,7 +310,7 @@ const Sidebar = ({ onExpandChange }) => {
                         top: 0,
                         bottom: 0,
                         width: '4px',
-                        background: '#000',
+                        background: '#fff',
                       }}
                     />
                   )}
@@ -305,11 +329,9 @@ const Sidebar = ({ onExpandChange }) => {
               to="/customer/crud"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? '#ffffff'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive ? 'var(--primary-color)' : 'transparent',
+                boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
@@ -328,7 +350,7 @@ const Sidebar = ({ onExpandChange }) => {
                         top: 0,
                         bottom: 0,
                         width: '4px',
-                        background: '#000',
+                        background: '#fff',
                       }}
                     />
                   )}
@@ -344,11 +366,9 @@ const Sidebar = ({ onExpandChange }) => {
               to="/customer/list"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? '#ffffff'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive ? 'var(--primary-color)' : 'transparent',
+                boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
@@ -367,7 +387,7 @@ const Sidebar = ({ onExpandChange }) => {
                         top: 0,
                         bottom: 0,
                         width: '4px',
-                        background: '#000',
+                        background: '#fff',
                       }}
                     />
                   )}
@@ -386,11 +406,9 @@ const Sidebar = ({ onExpandChange }) => {
               to="/invoices/create"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? '#ffffff'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive ? 'var(--primary-color)' : 'transparent',
+                boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
@@ -409,7 +427,7 @@ const Sidebar = ({ onExpandChange }) => {
                         top: 0,
                         bottom: 0,
                         width: '4px',
-                        background: '#000',
+                        background: '#fff',
                       }}
                     />
                   )}
@@ -421,15 +439,137 @@ const Sidebar = ({ onExpandChange }) => {
             )}
 
             {(hasPermission('invoices', 'read') || hasPermission('invoices', 'update') || hasPermission('invoices', 'delete')) && (
+            <>
+              <NavLink
+                to="/invoices/list"
+                className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+                style={({ isActive }) => ({
+                  color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                  background: isActive ? 'var(--primary-color)' : 'transparent',
+                  boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '0.5rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  position: 'relative',
+                  overflow: 'hidden',
+                })}
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: '4px',
+                          background: '#fff',
+                        }}
+                      />
+                    )}
+                    <FolderOpen size={17} strokeWidth={2.5} />
+                    <span>Invoice List</span>
+                  </>
+                )}
+              </NavLink>
+              {hasPermission('payment_receipts', 'read') && (
+                <NavLink
+                  to="/invoices/receipts"
+                  className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+                  style={({ isActive }) => ({
+                    color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                    background: isActive ? 'var(--primary-color)' : 'transparent',
+                    boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.5rem',
+                    fontSize: '0.875rem',
+                    fontWeight: 600,
+                    position: 'relative',
+                    overflow: 'hidden',
+                  })}
+                >
+                  {({ isActive }) => (
+                    <>
+                      {isActive && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: '4px',
+                            background: '#fff',
+                          }}
+                        />
+                      )}
+                      <DollarSign size={17} strokeWidth={2.5} />
+                      <span>Payment Receipts</span>
+                    </>
+                  )}
+                </NavLink>
+              )}
+            </>
+            )}
+
+            {(hasPermission('invoices', 'read') || hasPermission('invoices', 'update') || hasPermission('invoices', 'delete')) && (
             <NavLink
-              to="/invoices/list"
+              to="/invoices/templates?type=invoice"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={() => {
+                const isActive = window.location.pathname === '/invoices/templates' && 
+                                (window.location.search === '?type=invoice' || window.location.search === '');
+                return {
+                  color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                  background: isActive ? 'var(--primary-color)' : 'transparent',
+                  boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '0.5rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  position: 'relative',
+                  overflow: 'hidden',
+                };
+              }}
+            >
+              {() => {
+                const isActive = window.location.pathname === '/invoices/templates' && 
+                                (window.location.search === '?type=invoice' || window.location.search === '');
+                return (
+                  <>
+                    {isActive && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: '4px',
+                          background: '#fff',
+                        }}
+                      />
+                    )}
+                    <File size={17} strokeWidth={2.5} />
+                    <span>Templates</span>
+                  </>
+                );
+              }}
+            </NavLink>
+            )}
+          </SidebarItem>
+
+          {/* Sales Orders */}
+          {(hasPermission('sales_orders', 'read') || hasPermission('sales_orders', 'create')) && (
+          <SidebarItem icon={ShoppingCart} text="Sales Orders" expanded={expanded}>
+            {hasPermission('sales_orders', 'create') && (
+            <NavLink
+              to="/sales-orders/create"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? '#ffffff'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive ? 'var(--primary-color)' : 'transparent',
+                boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
@@ -448,27 +588,112 @@ const Sidebar = ({ onExpandChange }) => {
                         top: 0,
                         bottom: 0,
                         width: '4px',
-                        background: '#000',
+                        background: '#fff',
                       }}
                     />
                   )}
-                  <FolderOpen size={17} strokeWidth={2.5} />
-                  <span>Invoice List</span>
+                  <PlusCircle size={17} strokeWidth={2.5} />
+                  <span>Create Sales Order</span>
                 </>
               )}
             </NavLink>
             )}
 
-            {(hasPermission('invoices', 'read') || hasPermission('invoices', 'update') || hasPermission('invoices', 'delete')) && (
+            {hasPermission('sales_orders', 'read') && (
+            <>
+              <NavLink
+                to="/sales-orders/list"
+                className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+                style={({ isActive }) => ({
+                  color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                  background: isActive ? 'var(--primary-color)' : 'transparent',
+                  boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '0.5rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  position: 'relative',
+                  overflow: 'hidden',
+                })}
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: '4px',
+                          background: '#fff',
+                        }}
+                      />
+                    )}
+                    <FolderOpen size={17} strokeWidth={2.5} />
+                    <span>Sales Order List</span>
+                  </>
+                )}
+              </NavLink>
+
+              <NavLink
+                to="/invoices/templates?type=sales_order"
+                className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+                style={() => {
+                  const isActive = window.location.pathname === '/invoices/templates' && 
+                                  window.location.search === '?type=sales_order';
+                  return {
+                    color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                    background: isActive ? 'var(--primary-color)' : 'transparent',
+                    boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.5rem',
+                    fontSize: '0.875rem',
+                    fontWeight: 600,
+                    position: 'relative',
+                    overflow: 'hidden',
+                  };
+                }}
+              >
+                {() => {
+                  const isActive = window.location.pathname === '/invoices/templates' && 
+                                  window.location.search === '?type=sales_order';
+                  return (
+                    <>
+                      {isActive && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: '4px',
+                            background: '#fff',
+                          }}
+                        />
+                      )}
+                      <File size={17} strokeWidth={2.5} />
+                      <span>Order Templates</span>
+                    </>
+                  );
+                }}
+              </NavLink>
+            </>
+            )}
+          </SidebarItem>
+          )}
+
+          {/* Quotation & Estimates */}
+          {(hasPermission('quotations', 'read') || hasPermission('quotations', 'create')) && (
+          <SidebarItem icon={ScrollText} text="Quotation & Estimates" expanded={expanded}>
+            {hasPermission('quotations', 'create') && (
             <NavLink
-              to="/invoices/templates"
+              to="/quotations/create"
               className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
               style={({ isActive }) => ({
-                color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
-                background: isActive
-                  ? '#ffffff'
-                  : 'transparent',
-                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive ? 'var(--primary-color)' : 'transparent',
+                boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.875rem',
@@ -487,17 +712,224 @@ const Sidebar = ({ onExpandChange }) => {
                         top: 0,
                         bottom: 0,
                         width: '4px',
-                        background: '#000',
+                        background: '#fff',
                       }}
                     />
                   )}
-                  <File size={17} strokeWidth={2.5} />
-                  <span>Templates</span>
+                  <PlusCircle size={17} strokeWidth={2.5} />
+                  <span>Create Quotation</span>
                 </>
               )}
             </NavLink>
             )}
+
+            {hasPermission('quotations', 'read') && (
+            <>
+              <NavLink
+                to="/quotations/list"
+                className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+                style={({ isActive }) => ({
+                  color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                  background: isActive ? 'var(--primary-color)' : 'transparent',
+                  boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '0.5rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  position: 'relative',
+                  overflow: 'hidden',
+                })}
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: '4px',
+                          background: '#fff',
+                        }}
+                      />
+                    )}
+                    <FolderOpen size={17} strokeWidth={2.5} />
+                    <span>Quotation List</span>
+                  </>
+                )}
+              </NavLink>
+
+              <NavLink
+                to="/invoices/templates?type=quotation"
+                className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+                style={() => {
+                  const isActive = window.location.pathname === '/invoices/templates' && 
+                                  window.location.search === '?type=quotation';
+                  return {
+                    color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                    background: isActive ? 'var(--primary-color)' : 'transparent',
+                    boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.5rem',
+                    fontSize: '0.875rem',
+                    fontWeight: 600,
+                    position: 'relative',
+                    overflow: 'hidden',
+                  };
+                }}
+              >
+                {() => {
+                  const isActive = window.location.pathname === '/invoices/templates' && 
+                                  window.location.search === '?type=quotation';
+                  return (
+                    <>
+                      {isActive && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: '4px',
+                            background: '#fff',
+                          }}
+                        />
+                      )}
+                      <File size={17} strokeWidth={2.5} />
+                      <span>Quotation Templates</span>
+                    </>
+                  );
+                }}
+              </NavLink>
+            </>
+            )}
           </SidebarItem>
+          )}
+
+          {/* Delivery Challans */}
+          {(hasPermission('delivery_challans', 'read') || hasPermission('delivery_challans', 'create')) && (
+          <SidebarItem icon={Truck} text="Logistics & Challans" expanded={expanded}>
+            {hasPermission('delivery_challans', 'create') && (
+            <NavLink
+              to="/delivery-challans/create"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive ? 'var(--primary-color)' : 'transparent',
+                boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '4px',
+                        background: '#fff',
+                      }}
+                    />
+                  )}
+                  <PlusCircle size={17} strokeWidth={2.5} />
+                  <span>Create Challan</span>
+                </>
+              )}
+            </NavLink>
+            )}
+
+            {hasPermission('delivery_challans', 'read') && (
+            <NavLink
+              to="/delivery-challans/list"
+              className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+              style={({ isActive }) => ({
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                background: isActive ? 'var(--primary-color)' : 'transparent',
+                boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.5rem',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                position: 'relative',
+                overflow: 'hidden',
+              })}
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '4px',
+                        background: '#fff',
+                      }}
+                    />
+                  )}
+                  <FolderOpen size={17} strokeWidth={2.5} />
+                  <span>Challan List</span>
+                </>
+              )}
+            </NavLink>
+            )}
+
+            {hasPermission('delivery_challans', 'read') && (
+            <NavLink
+                to="/invoices/templates?type=delivery_challan"
+                className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+                style={({ isActive }) => {
+                  const isActuallyActive = window.location.pathname === '/invoices/templates' && 
+                                          window.location.search === '?type=delivery_challan';
+                  return {
+                    color: isActuallyActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
+                    background: isActuallyActive ? 'var(--primary-color)' : 'transparent',
+                    boxShadow: isActuallyActive ? '0 8px 12px var(--primary-glow)' : 'none',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.5rem',
+                    fontSize: '0.875rem',
+                    fontWeight: 600,
+                    position: 'relative',
+                    overflow: 'hidden',
+                  };
+                }}
+              >
+                {() => {
+                  const isActive = window.location.pathname === '/invoices/templates' && 
+                                  window.location.search === '?type=delivery_challan';
+                  return (
+                    <>
+                      {isActive && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: '4px',
+                            background: '#fff',
+                          }}
+                        />
+                      )}
+                      <File size={17} strokeWidth={2.5} />
+                      <span>Challan Templates</span>
+                    </>
+                  );
+                }}
+              </NavLink>
+            )}
+          </SidebarItem>
+          )}
 
           {/* Users - Only visible to ADMIN and SUPER_ADMIN */}
           {(userRole === 'ADMIN' || userRole === 'SUPER_ADMIN') && (
@@ -506,11 +938,11 @@ const Sidebar = ({ onExpandChange }) => {
                 to="/user/crud"
                 className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
                 style={({ isActive }) => ({
-                  color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
+                  color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
                   background: isActive
-                    ? '#ffffff'
+                    ? 'var(--primary-color)'
                     : 'transparent',
-                  boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                  boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
                   padding: '0.65rem 0.85rem',
                   borderRadius: '0.5rem',
                   fontSize: '0.875rem',
@@ -543,11 +975,11 @@ const Sidebar = ({ onExpandChange }) => {
                 to="/user/list"
                 className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
                 style={({ isActive }) => ({
-                  color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
+                  color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
                   background: isActive
-                    ? '#ffffff'
+                    ? 'var(--primary-color)'
                     : 'transparent',
-                  boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                  boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
                   padding: '0.65rem 0.85rem',
                   borderRadius: '0.5rem',
                   fontSize: '0.875rem',
@@ -580,11 +1012,11 @@ const Sidebar = ({ onExpandChange }) => {
                 to="/user/permissions"
                 className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
                 style={({ isActive }) => ({
-                  color: isActive ? '#000' : 'rgba(255, 255, 255, 0.6)',
+                  color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.6)',
                   background: isActive
-                    ? '#ffffff'
+                    ? 'var(--primary-color)'
                     : 'transparent',
-                  boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
+                  boxShadow: isActive ? '0 8px 12px var(--primary-glow)' : 'none',
                   padding: '0.65rem 0.85rem',
                   borderRadius: '0.5rem',
                   fontSize: '0.875rem',
@@ -614,6 +1046,26 @@ const Sidebar = ({ onExpandChange }) => {
               </NavLink>
             </SidebarItem>
           )}
+
+          {/* Settings */}
+          <NavLink
+            to="/settings"
+            className="nav-link-item d-flex align-items-center gap-2 text-decoration-none"
+            style={({ isActive }) => ({
+              color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.7)',
+              background: isActive ? 'var(--primary-color)' : 'transparent',
+              boxShadow: isActive ? '0 8px 24px var(--primary-glow)' : 'none',
+              padding: '0.75rem 1rem',
+              borderRadius: '0.75rem',
+              fontSize: '0.95rem',
+              fontWeight: 600,
+              justifyContent: expanded ? 'flex-start' : 'center',
+              marginTop: '0.5rem'
+            })}
+          >
+            <SettingsIcon size={expanded ? 20 : 24} />
+            {expanded && <span>Settings</span>}
+          </NavLink>
         </nav>
 
         {/* Footer */}

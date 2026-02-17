@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API = axios.create({
-    baseURL: 'http://localhost:5000/api',
+    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
 });
 
 // Add a request interceptor to include the Auth Token and Active Company ID
@@ -32,7 +32,26 @@ export const fetchInvoiceById = (id) => API.get(`/invoices/${id}`);
 export const createInvoice = (newInvoice) => API.post('/invoices', newInvoice);
 export const updateInvoice = (id, updatedInvoice) => API.put(`/invoices/${id}`, updatedInvoice);
 export const deleteInvoice = (id) => API.delete(`/invoices/${id}`);
-export const fetchNextInvoiceNumber = () => API.get('/invoices/next-number');
+export const fetchNextNumber = (type = 'invoice') => API.get(`/invoices/next-number?type=${type}`);
+export const sendDocumentEmail = (id, data) => API.post(`/invoices/${id}/send-email`, data);
+
+// Sales Orders (using Invoice endpoint with type)
+export const fetchSalesOrders = () => API.get('/invoices?type=sales_order');
+export const createSalesOrder = (newOrder) => API.post('/invoices', { ...newOrder, type: 'sales_order' });
+export const updateSalesOrder = (id, updatedOrder) => API.put(`/invoices/${id}`, updatedOrder);
+export const deleteSalesOrder = (id) => API.delete(`/invoices/${id}`);
+
+// Quotations (using Invoice endpoint with type)
+export const fetchQuotations = () => API.get('/invoices?type=quotation');
+export const createQuotation = (newQuotation) => API.post('/invoices', { ...newQuotation, type: 'quotation' });
+export const updateQuotation = (id, updatedQuotation) => API.put(`/invoices/${id}`, updatedQuotation);
+export const deleteQuotation = (id) => API.delete(`/invoices/${id}`);
+
+// Delivery Challans
+export const fetchDeliveryChallans = () => API.get('/invoices?type=delivery_challan');
+export const createDeliveryChallan = (newChallan) => API.post('/invoices', { ...newChallan, type: 'delivery_challan' });
+export const updateDeliveryChallan = (id, updatedChallan) => API.put(`/invoices/${id}`, updatedChallan);
+export const deleteDeliveryChallan = (id) => API.delete(`/invoices/${id}`);
 
 // Auth API
 export const login = (formData) => API.post('/auth/login', formData);

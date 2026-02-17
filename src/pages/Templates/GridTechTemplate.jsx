@@ -14,12 +14,14 @@ const GridTechTemplate = ({ invoice, totals }) => {
                             <div className="bg-primary p-2 rounded shadow">
                                 <Cpu size={32} className="text-white" />
                             </div>
-                            <h3 className="fw-bold mb-0">MMT SOLUTIONS</h3>
+                            <h3 className="fw-bold mb-0">{invoice.company?.companyName || "MMT SOLUTIONS"}</h3>
                         </div>
-                        <p className="small opacity-50 mb-0">SYSTEMS & SERVICES</p>
+                        <p className="small opacity-50 mb-0">{invoice.company?.tradeName || "SYSTEMS & SERVICES"}</p>
                     </div>
                     <div className="text-end">
-                        <h1 className="fw-bold m-0" style={{ fontSize: '3rem', opacity: '0.2' }}>#INV</h1>
+                        <h1 className="fw-bold m-0" style={{ fontSize: '3rem', opacity: '0.2' }}>
+                            #{invoice.type === 'quotation' ? 'QUT' : invoice.type === 'sales_order' ? 'SO' : 'INV'}
+                        </h1>
                         <h4 className="fw-bold text-primary">{invoice.id}</h4>
                     </div>
                 </div>

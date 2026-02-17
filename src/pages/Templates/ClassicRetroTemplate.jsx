@@ -8,10 +8,12 @@ const ClassicRetroTemplate = ({ invoice, totals }) => {
             <div className="border border-dark p-4 h-100 d-flex flex-column" style={{ borderStyle: 'double', borderWidth: '4px' }}>
                 {/* Vintage Header */}
                 <div className="text-center mb-5 mt-3">
-                    <h1 className="display-5 fw-bold text-dark mb-1" style={{ letterSpacing: '8px', borderBottom: '2px solid black', display: 'inline-block', paddingBottom: '10px' }}>INVOICE</h1>
+                    <h1 className="display-5 fw-bold text-dark mb-1" style={{ letterSpacing: '8px', borderBottom: '2px solid black', display: 'inline-block', paddingBottom: '10px' }}>
+                        {invoice.type === 'quotation' ? 'QUOTATION' : invoice.type === 'sales_order' ? 'SALES ORDER' : 'INVOICE'}
+                    </h1>
                     <div className="mt-4">
-                        <h3 className="fw-bold mb-0 text-uppercase" style={{ letterSpacing: '4px' }}>{invoice.company?.name || "Mighty Media Tech"}</h3>
-                        <p className="small text-muted mb-0">{invoice.company?.address || "123 Business Street, NY"}</p>
+                        <h3 className="fw-bold mb-0 text-uppercase" style={{ letterSpacing: '4px' }}>{invoice.company?.companyName || "Mighty Media Tech"}</h3>
+                        <p className="small text-muted mb-0">{invoice.company?.streetAddress || "123 Business Street, NY"}</p>
                         <p className="small text-muted">{invoice.company?.phone || "+1 234 567 890"}</p>
                     </div>
                 </div>
@@ -19,7 +21,9 @@ const ClassicRetroTemplate = ({ invoice, totals }) => {
                 {/* Info Block */}
                 <div className="row mb-5 py-3 border-bottom border-top border-dark">
                     <div className="col-4 border-end border-dark">
-                        <span className="small fw-bold text-muted">INVOICE NO.</span>
+                        <span className="small fw-bold text-muted">
+                            {invoice.type === 'quotation' ? 'QUOTATION' : invoice.type === 'sales_order' ? 'ORDER' : 'INVOICE'} NO.
+                        </span>
                         <h5 className="fw-bold mb-0">{invoice.id}</h5>
                     </div>
                     <div className="col-4 border-end border-dark">

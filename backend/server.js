@@ -27,11 +27,11 @@ Bank.belongsTo(Company, { foreignKey: 'companyId' });
 Company.hasMany(Customer, { foreignKey: 'companyId' });
 Customer.belongsTo(Company, { foreignKey: 'companyId' });
 
-Company.hasMany(Invoice, { foreignKey: 'companyId' });
-Invoice.belongsTo(Company, { foreignKey: 'companyId' });
+Company.hasMany(Invoice, { foreignKey: 'companyId', as: 'invoices' });
+Invoice.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
 
-Customer.hasMany(Invoice, { foreignKey: 'customerId' });
-Invoice.belongsTo(Customer, { foreignKey: 'customerId' });
+Customer.hasMany(Invoice, { foreignKey: 'customerId', as: 'invoices' });
+Invoice.belongsTo(Customer, { foreignKey: 'customerId', as: 'customer' });
 
 Invoice.hasMany(Payment, { foreignKey: 'invoiceId', as: 'payments' });
 Payment.belongsTo(Invoice, { foreignKey: 'invoiceId', as: 'invoice' });

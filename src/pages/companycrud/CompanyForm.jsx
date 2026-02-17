@@ -110,7 +110,7 @@ export default function CompanyForm({ formData, setFormData, onSubmit, onCancel,
               </div>
             </div>
 
-            {/* Basic Information */}
+            {/* Basic Information b */}
             <div className="col-12">
               <div className="bg-light p-2 p-md-3 rounded">
                 <h6 className="text-primary mb-0 fs-6">

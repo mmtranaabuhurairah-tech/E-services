@@ -14,15 +14,21 @@ const CorporateCleanTemplate = ({ invoice, totals }) => {
                             <div className="bg-primary rounded-circle p-2 d-flex align-items-center justify-content-center" style={{ width: '45px', height: '45px' }}>
                                 <Building2 className="text-white" size={24} />
                             </div>
-                            <h3 className="fw-bold mb-0 text-primary">Mighty Media Tech</h3>
+                            <h3 className="fw-bold mb-0 text-primary">{invoice.company?.companyName || "Mighty Media Tech"}</h3>
                         </div>
-                        <p className="small text-muted mb-1 d-flex align-items-center gap-2"><MapPin size={14} /> 123 Business Street, City, State 12345</p>
-                        <p className="small text-muted mb-0 d-flex align-items-center gap-2"><Mail size={14} /> accounts@mightymedia.co</p>
+                        <p className="small text-muted mb-1 d-flex align-items-center gap-2"><MapPin size={14} /> {invoice.company?.streetAddress || "123 Business Street"}, {invoice.company?.city || "City"}, {invoice.company?.state || "State"}</p>
+                        <p className="small text-muted mb-0 d-flex align-items-center gap-2"><Mail size={14} /> {invoice.company?.email || "accounts@mightymedia.co"}</p>
                     </div>
                     <div className="text-end">
-                        <h1 className="display-6 fw-bold text-uppercase mb-2" style={{ color: '#004085', letterSpacing: '2px' }}>Invoice</h1>
+                        <h1 className="display-6 fw-bold text-uppercase mb-2" style={{ color: '#004085', letterSpacing: '2px' }}>
+                            {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Sales Order' : 'Invoice'}
+                        </h1>
                         <div className="bg-white p-3 rounded border border-primary border-opacity-25 shadow-sm">
-                            <p className="small mb-1"><span className="text-muted">Invoice #:</span> <span className="fw-bold">{invoice.id}</span></p>
+                            <p className="small mb-1">
+                                <span className="text-muted">
+                                    {invoice.type === 'quotation' ? 'Quotation' : invoice.type === 'sales_order' ? 'Order' : 'Invoice'} #:
+                                </span> <span className="fw-bold">{invoice.id}</span>
+                            </p>
                             <p className="small mb-0"><span className="text-muted">Date:</span> <span className="fw-bold">{invoice.createdOn}</span></p>
                         </div>
                     </div>
@@ -125,7 +131,7 @@ const CorporateCleanTemplate = ({ invoice, totals }) => {
                         )}
                     </div>
                     <p className="fw-bold mb-0 mt-2">{invoice.signatureName || "Authorized Manager"}</p>
-                    <p className="small text-muted">Mighty Media Tech (Accounts Dept)</p>
+                    <p className="small text-muted">{invoice.company?.companyName || "Mighty Media Tech"} (Accounts Dept)</p>
                 </div>
             </div>
         </div>

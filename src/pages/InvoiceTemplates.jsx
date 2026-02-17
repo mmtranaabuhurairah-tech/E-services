@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from 'react-router-dom';
 
 import { Eye, Star, X, Check, Upload } from 'lucide-react';
 import TemplateRegistry from '../components/TemplateRegistry';
@@ -35,6 +36,12 @@ const dummyInvoice = {
 const dummyTotals = { subtotal: 305000, tax: 0, discount: 0 };
 
 const InvoiceTemplates = () => {
+  const [searchParams] = useSearchParams();
+  const docType = searchParams.get('type') || 'invoice'; // invoice, quotation, sales_order, delivery_challan
+  const permissionModule = docType === 'invoice' ? 'invoices' :
+    docType === 'quotation' ? 'quotations' :
+      docType === 'sales_order' ? 'sales_orders' : 'delivery_challans';
+
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [favorites, setFavorites] = useState([]);
   const [showModal, setShowModal] = useState(false);
@@ -56,7 +63,12 @@ const InvoiceTemplates = () => {
     if (storedFavorites) setFavorites(JSON.parse(storedFavorites));
 
     // Load active selection
-    const selectedTemplateStr = localStorage.getItem('selectedTemplateForInvoice');
+    const storageKey = docType === 'quotation' ? 'selectedTemplateForQuotation' :
+      docType === 'sales_order' ? 'selectedTemplateForOrder' :
+        docType === 'delivery_challan' ? 'selectedTemplateForChallan' :
+          'selectedTemplateForInvoice';
+
+    const selectedTemplateStr = localStorage.getItem(storageKey);
     if (selectedTemplateStr) {
       try {
         const selectedTemplate = JSON.parse(selectedTemplateStr);
@@ -82,15 +94,8 @@ const InvoiceTemplates = () => {
     localStorage.setItem('invoiceTemplateFavorites', JSON.stringify(favorites));
   }, [favorites]);
 
-  const invoiceTemplates = [
-    { id: 3, name: 'Modern Dark Premium', image: 'https://placehold.jp/000000/FFFFFF/300x400.png?text=Modern+Dark+Premium', link: '#' },
-    { id: 4, name: 'Corporate Clean', image: 'https://placehold.jp/007bff/FFFFFF/300x400.png?text=Corporate+Clean', link: '#' },
-    { id: 5, name: 'Elegant Light', image: 'https://placehold.jp/f8f9fa/333333/300x400.png?text=Elegant+Light', link: '#' },
-    { id: 6, name: 'Modern Bold Sidebar', image: 'https://placehold.jp/2563eb/FFFFFF/300x400.png?text=Modern+Bold', link: '#' },
-    { id: 7, name: 'Classic Retro', image: 'https://placehold.jp/333333/FFFFFF/300x400.png?text=Classic+Retro', link: '#' },
-    { id: 8, name: 'Grid Technical', image: 'https://placehold.jp/111111/FFFFFF/300x400.png?text=Grid+Tech', link: '#' },
-    { id: 9, name: 'Vibrant Emerald', image: 'https://placehold.jp/10b981/FFFFFF/300x400.png?text=Vibrant+Emerald', link: '#' },
-  ];
+  // Get templates from TemplateRegistry based on document type
+  const invoiceTemplates = TemplateRegistry.getTemplates(docType);
 
   const getCurrentTemplates = () => {
     return [...invoiceTemplates, ...userTemplates];
@@ -167,24 +172,28 @@ const InvoiceTemplates = () => {
 
   const confirmTemplateSelection = () => {
     if (selectedForUse) {
-      // منتخب ٹیمپلیٹ کو محفوظ کر لو
-      localStorage.setItem('selectedTemplateForInvoice', JSON.stringify({
+      const storageKey = docType === 'quotation' ? 'selectedTemplateForQuotation' :
+        docType === 'sales_order' ? 'selectedTemplateForOrder' :
+          docType === 'delivery_challan' ? 'selectedTemplateForChallan' :
+            'selectedTemplateForInvoice';
+
+      const redirectPath = docType === 'quotation' ? '/quotations/create' :
+        docType === 'sales_order' ? '/sales-orders/create' :
+          docType === 'delivery_challan' ? '/delivery-challans/create' :
+            '/invoices/create';
+
+      localStorage.setItem(storageKey, JSON.stringify({
         id: selectedForUse.id,
         name: selectedForUse.name,
-        type: selectedForUse.type || 'invoice',
+        type: selectedForUse.type || docType,
         image: selectedForUse.image || ''
       }));
 
-      // Update local state for immediate feedback
       setActiveTemplateId(selectedForUse.id);
-
       console.log("Template selected and saved:", selectedForUse.name);
-
-      // اب create invoice page پر چلے جاؤ
-      window.location.href = "/invoices/create";
+      window.location.href = redirectPath;
     }
 
-    // modal بند کر دو
     setShowSelectionModal(false);
     setSelectedForUse(null);
   };
@@ -202,10 +211,12 @@ const InvoiceTemplates = () => {
             <div className="pb-3 border-bottom mb-4">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h3 className="mb-0 fw-bold">Invoice Templates</h3>
-                  <p className="text-muted mb-0 small">Choose from our collection of professional invoice templates</p>
+                  <h3 className="mb-0 fw-bold">
+                    {docType === 'quotation' ? 'Quotation' : docType === 'sales_order' ? 'Sales Order' : docType === 'delivery_challan' ? 'Delivery Challan' : 'Invoice'} Templates
+                  </h3>
+                  <p className="text-muted mb-0 small">Choose from our collection of professional templates</p>
                 </div>
-                {hasPermission('invoices', 'update') && (
+                {hasPermission(permissionModule, 'update') && (
                   <button
                     className="btn btn-dark d-flex align-items-center gap-2 px-4 shadow-sm"
                     style={{ borderRadius: '10px' }}
@@ -275,7 +286,7 @@ const InvoiceTemplates = () => {
                           left: 0,
                           zIndex: 10
                         }}>
-                          {hasPermission('invoices', 'read') && (
+                          {hasPermission(permissionModule, 'read') && (
                             <button
                               className="btn btn-primary shadow-sm"
                               style={{ borderRadius: '50%', width: '45px', height: '45px' }}
@@ -286,7 +297,7 @@ const InvoiceTemplates = () => {
                             </button>
                           )}
 
-                          {hasPermission('invoices', 'create') && (
+                          {hasPermission(permissionModule, 'create') && (
                             <button
                               className="btn btn-success shadow-sm"
                               style={{ borderRadius: '50%', width: '45px', height: '45px' }}
@@ -311,7 +322,7 @@ const InvoiceTemplates = () => {
                           )}
                         </div>
                         <div className="d-flex gap-2 align-items-center">
-                          {template.isUserUploaded && hasPermission('invoices', 'update') && (
+                          {template.isUserUploaded && hasPermission(permissionModule, 'update') && (
                             <button
                               className="btn btn-outline-danger btn-sm p-1 border-0"
                               onClick={() => deleteUserTemplate(template.id)}
@@ -342,7 +353,7 @@ const InvoiceTemplates = () => {
                           </button>
                         </div>
                       </div>
-                      {hasPermission('invoices', 'create') && (
+                      {hasPermission(permissionModule, 'create') && (
                         <div className="px-3 pb-3">
                           <button
                             className={`btn w-100 fw-bold shadow-sm ${activeTemplateId === template.id ? 'btn-success' : 'btn-dark'}`}

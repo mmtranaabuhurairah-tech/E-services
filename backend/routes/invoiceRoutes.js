@@ -7,9 +7,14 @@ const {
     updateInvoice,
     deleteInvoice,
     getNextInvoiceNumber,
+    sendDocumentEmail,
+    approvePublicDocument
 } = require('../controllers/invoiceController');
 
 const { protect } = require('../middleware/authMiddleware');
+
+// Public routes
+router.get('/public/approve/:id', approvePublicDocument);
 
 router.use(protect);
 
@@ -18,6 +23,8 @@ router.route('/')
     .post(createInvoice);
 
 router.get('/next-number', getNextInvoiceNumber);
+
+router.post('/:id/send-email', sendDocumentEmail);
 
 router.route('/:id')
     .get(getInvoiceById)

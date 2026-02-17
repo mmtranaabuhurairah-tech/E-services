@@ -84,7 +84,7 @@ const InvoiceList = () => {
     try {
       const { data } = await fetchInvoices();
       // Map API response to component state if needed, or use directly
-      // Backend returns: { _id, invoiceNumber, customer: { name, email }, totalAmount, status, ... }
+      // Backend returns: { id, number, customer: { name, email }, totalAmount, status, ... }
       // Frontend expects: { id, customer: { name, email }, amount, status, ... }
 
       const mappedInvoices = data.map(inv => {
@@ -94,7 +94,7 @@ const InvoiceList = () => {
         return {
           ...inv,
           id: inv.id,
-          invoiceNumber: inv.invoiceNumber || `INV-${inv.id}`,
+          number: inv.number || `INV-${inv.id}`,
           amount: parseFloat(inv.totalAmount) || 0,
           customer: inv.customerSnapshot || { name: 'Unknown Customer', email: '' },
           createdOn: invDate && !isNaN(invDate) ? invDate.toLocaleDateString('en-GB') : 'N/A',
@@ -121,7 +121,7 @@ const InvoiceList = () => {
   const deleteInvoice = async (invoiceId) => {
     if (confirm('Are you sure you want to delete this invoice?')) {
       try {
-        // Need the database ID (_id) for deletion, not the invoiceNumber
+        // Need the database ID (id) for deletion, not the number
         const invoiceToDelete = invoices.find(inv => inv.id === invoiceId);
         const dbId = invoiceToDelete._id || invoiceToDelete.id; // Fallback
 
@@ -211,7 +211,7 @@ const InvoiceList = () => {
     let customerEmail = invoice.customer?.email || '';
 
     if (!customerEmail.trim()) {
-      customerEmail = prompt("Please enter customer's email address (required):", "mmt.ranaabuhurairah@gmail.com");
+      customerEmail = prompt("Please enter customer's email address (required):", "");
 
       if (!customerEmail || customerEmail.trim() === '' || !customerEmail.includes('@')) {
         alert("Please enter a valid email address!");
@@ -518,7 +518,7 @@ const InvoiceList = () => {
                         <th className="ps-4">
                           <input className="form-check-input" type="checkbox" />
                         </th>
-                        {visibleColumns.id && <th>ID</th>}
+                        {visibleColumns.id && <th>Invoice Number</th>}
                         {visibleColumns.customer && <th>Customer</th>}
                         {visibleColumns.createdOn && <th>Created On</th>}
                         {visibleColumns.amount && <th>Amount</th>}
@@ -539,7 +539,7 @@ const InvoiceList = () => {
                           {visibleColumns.id && (
                             <td>
                               <a href="#" className="text-decoration-none fw-semibold">
-                                {invoice.invoiceNumber}
+                                {invoice.number}
                               </a>
                             </td>
                           )}
